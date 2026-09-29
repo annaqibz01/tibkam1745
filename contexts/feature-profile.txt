@@ -557,11 +557,7 @@ export const ProfileHeroHeader: React.FC = () => {
     <PageHeader
       badgeIcon={<UserCog className="w-3.5 h-3.5" />}
       badgeLabel="Manajemen Kredensial"
-      title={
-        <span className="font-sans font-bold text-white tracking-tight">
-          Pengaturan <span className="text-indigo-400">Profil</span>
-        </span>
-      }
+      title="Pengaturan Profil"
       description="Kelola informasi pribadi, foto profil, dan keamanan akun Anda dalam satu tempat terpadu."
       widget={securityWidget}
     />

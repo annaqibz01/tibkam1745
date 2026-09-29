@@ -50,7 +50,7 @@
 import fs from 'fs';
 import path from 'path';
 
-const IGNORE_LIST = [
+const IGNORE_LIST = new Set([
   'node_modules',
   '.git',
   '.vscode',
@@ -62,17 +62,18 @@ const IGNORE_LIST = [
   'generate-tree.js',
   'target',
   'gen',
-  'icons'
-];
+  'icons',
+  'contexts',
+]);
 
 function generateTree(dir, prefix = '') {
   let tree = '';
-  const files = fs.readdirSync(dir);
 
-  files.forEach((file, index) => {
-    if (IGNORE_LIST.includes(file)) return;
+  // 1. Filter dulu file yang tidak diabaikan agar kalkulasi isLast akurat
+  const validFiles = fs.readdirSync(dir).filter((file) => !IGNORE_LIST.has(file));
 
-    const isLast = index === files.length - 1;
+  validFiles.forEach((file, index) => {
+    const isLast = index === validFiles.length - 1;
     const fullPath = path.join(dir, file);
     const stats = fs.statSync(fullPath);
 
@@ -86,11 +87,22 @@ function generateTree(dir, prefix = '') {
   return tree;
 }
 
-const rootDir = process.cwd();
-const output = `Proyek: tibkam1745\nRoot: ${rootDir}\n\n${generateTree(rootDir)}`;
+export function runGenerateTree() {
+  try {
+    const rootDir = process.cwd();
+    const output = `Proyek: tibkam1745\nRoot: ${rootDir}\n\n${generateTree(rootDir)}`;
 
-fs.writeFileSync('directory-tree.txt', output);
-console.log('✅ Berhasil membuat directory-tree.txt');
+    fs.writeFileSync('directory-tree.txt', output, 'utf8');
+    console.log('🌲 [Tree Updated] directory-tree.txt berhasil diperbarui.');
+  } catch (err) {
+    console.warn('⚠️ [Tree Error]: Gagal membuat directory-tree.txt:', err);
+  }
+}
+
+// Jalankan langsung jika dipanggil via terminal manual `node generate-tree.js`
+if (import.meta.url === `file:///${process.cwd().replace(/\\/g, '/')}/generate-tree.js`) {
+  runGenerateTree();
+}
 ```
 
 ### `generate-types.js`
@@ -132,7 +144,7 @@ execSync(cmd, { stdio: 'inherit' });
 {
   "name": "tibkam1745",
   "private": true,
-  "version": "1.6.0",
+  "version": "1.6.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -374,19 +386,27 @@ export const BaseModal: React.FC<BaseModalProps> = ({
 
     // Cari input teks yang tidak disabled dan terlihat
     const inputs = Array.from(
-      main.querySelectorAll<HTMLInputElement>('input[type="text"]:not([disabled])')
+      main.querySelectorAll<HTMLInputElement>(
+        'input[type="text"]:not([disabled])',
+      ),
     );
     const visibleInput = inputs.find((el) => {
       const rect = el.getBoundingClientRect();
-      return rect.width > 0 && rect.height > 0 && !el.closest('[aria-hidden="true"]');
+      return (
+        rect.width > 0 && rect.height > 0 && !el.closest('[aria-hidden="true"]')
+      );
     });
     if (visibleInput) return visibleInput;
 
     // Fallback ke button pertama yang terlihat
-    const buttons = Array.from(main.querySelectorAll<HTMLButtonElement>("button"));
+    const buttons = Array.from(
+      main.querySelectorAll<HTMLButtonElement>("button"),
+    );
     const visibleButton = buttons.find((el) => {
       const rect = el.getBoundingClientRect();
-      return rect.width > 0 && rect.height > 0 && !el.closest('[aria-hidden="true"]');
+      return (
+        rect.width > 0 && rect.height > 0 && !el.closest('[aria-hidden="true"]')
+      );
     });
     return visibleButton || null;
   };
@@ -451,14 +471,14 @@ export const BaseModal: React.FC<BaseModalProps> = ({
               </div>
             )}
 
-            <div className="flex-1 overflow-y-auto pr-1 space-y-3 text-left custom-scrollbar">
+            <div className="flex-1 overflow-y-auto px-1.5 py-1 space-y-3 text-left custom-scrollbar">
               {children}
             </div>
           </motion.div>
         </div>
       )}
     </AnimatePresence>,
-    document.body
+    document.body,
   );
 };
 ```
@@ -3567,15 +3587,80 @@ export default {
 
 ### `vite.config.ts`
 ```typescript
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 
-export default defineConfig(() => {
-  const isTauri = Object.keys(process.env).some(key => key.startsWith('TAURI_'));
+// @ts-ignore
+import { runIncrementalContext } from './generate-context.js';
+// @ts-ignore
+import { runGenerateTree } from './generate-tree.js';
+
+function automationPlugin(): Plugin {
+  let contextTimer: NodeJS.Timeout | null = null;
 
   return {
-    plugins: [react()],
+    name: 'vite-plugin-automation',
+    buildStart() {
+      // Jalankan keduanya saat pertama kali Vite boot up
+      try {
+        runGenerateTree();
+        runIncrementalContext();
+      } catch (err) {
+        console.warn('⚠️ [Automation Initial Error]:', err);
+      }
+    },
+    handleHotUpdate({ file, server }) {
+      const normalized = file.replace(/\\/g, '/');
+
+      // Abaikan file internal agar tidak looping
+      if (
+        normalized.includes('/contexts/') ||
+        normalized.includes('directory-tree.txt') ||
+        normalized.includes('node_modules') ||
+        normalized.endsWith('.cache.json')
+      ) {
+        return;
+      }
+
+      // Debounce context generator (300ms)
+      if (contextTimer) clearTimeout(contextTimer);
+      contextTimer = setTimeout(() => {
+        try {
+          runIncrementalContext();
+        } catch (err) {
+          console.warn('⚠️ [Context Gen HMR Error]:', err);
+        }
+      }, 300);
+    },
+    // Pantau penambahan & penghapusan file/folder dari disk untuk update tree
+    configureServer(server) {
+      const updateTreeOnFsChange = (filePath: string) => {
+        const normalized = filePath.replace(/\\/g, '/');
+        if (
+          normalized.includes('/contexts/') ||
+          normalized.includes('directory-tree.txt') ||
+          normalized.includes('node_modules') ||
+          normalized.includes('.git')
+        ) {
+          return;
+        }
+        runGenerateTree();
+      };
+
+      server.watcher.on('add', updateTreeOnFsChange);
+      server.watcher.on('unlink', updateTreeOnFsChange);
+      server.watcher.on('addDir', updateTreeOnFsChange);
+      server.watcher.on('unlinkDir', updateTreeOnFsChange);
+    },
+  };
+}
+
+export default defineConfig(() => {
+  const isTauri = Object.keys(process.env).some((key) => key.startsWith('TAURI_'));
+
+  return {
+    plugins: [react(), automationPlugin()],
     resolve: {
       alias: {
         '@': path.resolve(__dirname, './src'),
@@ -3586,15 +3671,16 @@ export default defineConfig(() => {
         ? path.resolve(__dirname, './dist')
         : path.resolve(__dirname, '../backend/pb_public'),
       emptyOutDir: true,
-      chunkWarningLimit: 1600, // Biarkan Rollup mengatur chunking secara otomatis
+      chunkWarningLimit: 1600,
     },
     server: {
       port: 5173,
       strictPort: true,
       watch: {
-        ignored: ["**/src-tauri/**"],
+        // Abaikan file output dari watcher Vite agar browser tidak reload
+        ignored: ['**/src-tauri/**', '**/contexts/**', '**/directory-tree.txt'],
       },
-    }
+    },
   };
 });
 ```

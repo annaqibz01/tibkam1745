@@ -58,19 +58,27 @@ export const BaseModal: React.FC<BaseModalProps> = ({
 
     // Cari input teks yang tidak disabled dan terlihat
     const inputs = Array.from(
-      main.querySelectorAll<HTMLInputElement>('input[type="text"]:not([disabled])')
+      main.querySelectorAll<HTMLInputElement>(
+        'input[type="text"]:not([disabled])',
+      ),
     );
     const visibleInput = inputs.find((el) => {
       const rect = el.getBoundingClientRect();
-      return rect.width > 0 && rect.height > 0 && !el.closest('[aria-hidden="true"]');
+      return (
+        rect.width > 0 && rect.height > 0 && !el.closest('[aria-hidden="true"]')
+      );
     });
     if (visibleInput) return visibleInput;
 
     // Fallback ke button pertama yang terlihat
-    const buttons = Array.from(main.querySelectorAll<HTMLButtonElement>("button"));
+    const buttons = Array.from(
+      main.querySelectorAll<HTMLButtonElement>("button"),
+    );
     const visibleButton = buttons.find((el) => {
       const rect = el.getBoundingClientRect();
-      return rect.width > 0 && rect.height > 0 && !el.closest('[aria-hidden="true"]');
+      return (
+        rect.width > 0 && rect.height > 0 && !el.closest('[aria-hidden="true"]')
+      );
     });
     return visibleButton || null;
   };
@@ -135,13 +143,13 @@ export const BaseModal: React.FC<BaseModalProps> = ({
               </div>
             )}
 
-            <div className="flex-1 overflow-y-auto pr-1 space-y-3 text-left custom-scrollbar">
+            <div className="flex-1 overflow-y-auto px-1.5 py-1 space-y-3 text-left custom-scrollbar">
               {children}
             </div>
           </motion.div>
         </div>
       )}
     </AnimatePresence>,
-    document.body
+    document.body,
   );
 };

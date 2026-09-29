@@ -52,5 +52,6 @@ Thumbs.db
 ehthumbs.db
 Desktop.ini
 
-context.txt
+# Cache generator context
+contexts/.cache.json
 directory-tree.txt

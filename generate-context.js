@@ -1,147 +1,173 @@
 import fs from 'fs';
 import path from 'path';
+import crypto from 'crypto';
 
 const OUTPUT_DIR = 'contexts';
+const CACHE_FILE = path.join(OUTPUT_DIR, '.cache.json');
 
-// Hapus 'src-tauri' agar folder tersebut di-scan
 const IGNORED_DIRS = new Set([
   'node_modules', '.git', '.vscode', 'build', 'dist', '.next', 'coverage', 'target', 'gen', OUTPUT_DIR
 ]);
 
-// Gunakan nama file lowercase agar aman terhadap penulisan kapitalisasi (misal: Cargo.lock vs cargo.lock)
 const IGNORED_FILES = new Set([
-  'package-lock.json', 'cargo.lock', 'yarn.lock', 'pnpm-lock.yaml', 
-  'generate-context.js', 'generate-context.cjs', '.ds_store', 'context.txt'
+  'package-lock.json', 'cargo.lock', 'yarn.lock', 'pnpm-lock.yaml',
+  'generate-context.js', 'generate-context.cjs', '.ds_store', 'context.txt', '.cache.json'
 ]);
 
 const VALID_EXTENSIONS = new Set([
   '.js', '.jsx', '.ts', '.tsx', '.css', '.scss', '.json', '.html', '.rs', '.toml'
 ]);
 
-// Mapping ekstensi ke bahasa Markdown
 const LANG_MAP = {
-  '.ts': 'typescript',
-  '.tsx': 'tsx',
-  '.js': 'javascript',
-  '.jsx': 'jsx',
-  '.css': 'css',
-  '.scss': 'scss',
-  '.json': 'json',
-  '.html': 'html',
-  '.rs': 'rust',
-  '.toml': 'toml'
+  '.ts': 'typescript', '.tsx': 'tsx', '.js': 'javascript', '.jsx': 'jsx',
+  '.css': 'css', '.scss': 'scss', '.json': 'json', '.html': 'html',
+  '.rs': 'rust', '.toml': 'toml'
 };
 
-// 1. Inisialisasi & pembersihan folder output
-if (fs.existsSync(OUTPUT_DIR)) {
-  fs.readdirSync(OUTPUT_DIR).forEach(file => {
-    fs.unlinkSync(path.join(OUTPUT_DIR, file));
-  });
-} else {
+if (!fs.existsSync(OUTPUT_DIR)) {
   fs.mkdirSync(OUTPUT_DIR, { recursive: true });
 }
 
-// Penyimpanan sementara data per grup
-const contextMap = new Map();
-
-function getGroupStore(groupKey) {
-  if (!contextMap.has(groupKey)) {
-    contextMap.set(groupKey, { files: [], manifest: [] });
-  }
-  return contextMap.get(groupKey);
-}
-
-// 2. Fungsi pembersihan kode (Menghemat baris tanpa merusak logika)
 function compressCode(content) {
   return content
-    .replace(/\r\n/g, '\n')                             // Normalisasi line ending
-    .replace(/\/\/\s*[-=*#]{3,}\s*$/gm, '')              // Hapus komentar pembatas dekoratif (misal: // ------ )
-    .replace(/\/\*\s*[-=*#]{3,}\s*\*\/$/gm, '')          // Hapus komentar blok pembatas
+    .replace(/\r\n/g, '\n')
+    .replace(/\/\/\s*[-=*#]{3,}\s*$/gm, '')
+    .replace(/\/\*\s*[-=*#]{3,}\s*\*\/$/gm, '')
     .split('\n')
-    .map(line => line.trimEnd())                        // Hapus trailing whitespace
+    .map(line => line.trimEnd())
     .join('\n')
-    .replace(/\n{3,}/g, '\n\n')                         // Maksimal 1 baris kosong berurutan
+    .replace(/\n{3,}/g, '\n\n')
     .trim();
 }
 
 function determineGroup(relPath) {
-  const normalizedPath = relPath.replace(/\\/g, '/');
-
-  // Kelompokkan file src-tauri ke file tauri.txt
-  if (normalizedPath.startsWith('src-tauri/')) {
-    return 'tauri';
+  const normalized = relPath.replace(/\\/g, '/');
+  if (normalized.startsWith('src-tauri/')) return 'tauri';
+  if (normalized.startsWith('src/features/')) {
+    const parts = normalized.split('/');
+    if (parts.length > 2) return `feature-${parts[2]}`;
   }
-
-  if (normalizedPath.startsWith('src/features/')) {
-    const parts = normalizedPath.split('/');
-    if (parts.length > 2) {
-      return `feature-${parts[2]}`;
-    }
-  }
-
   return 'core';
 }
 
-function walkDir(dir, callback) {
-  fs.readdirSync(dir).forEach(file => {
-    const fullPath = path.join(dir, file);
+function walkDir(dir, fileList = []) {
+  const items = fs.readdirSync(dir);
+  for (const item of items) {
+    const fullPath = path.join(dir, item);
     const stat = fs.statSync(fullPath);
 
     if (stat.isDirectory()) {
-      if (!IGNORED_DIRS.has(file)) {
-        walkDir(fullPath, callback);
-      }
+      if (!IGNORED_DIRS.has(item)) walkDir(fullPath, fileList);
     } else {
-      // Pengecekan case-insensitive untuk ignored files
-      const fileNameLower = file.toLowerCase();
-      if (!IGNORED_FILES.has(fileNameLower) && VALID_EXTENSIONS.has(path.extname(file).toLowerCase())) {
-        callback(fullPath);
+      const lower = item.toLowerCase();
+      if (!IGNORED_FILES.has(lower) && VALID_EXTENSIONS.has(path.extname(item).toLowerCase())) {
+        fileList.push({ fullPath, mtime: stat.mtimeMs });
       }
     }
-  });
+  }
+  return fileList;
 }
 
-function generateContexts() {
+export function runIncrementalContext(targetGroupFilter = null) {
   const rootDir = process.cwd();
+  const allFiles = walkDir(rootDir);
 
-  walkDir(rootDir, (filePath) => {
-    const relPath = path.relative(rootDir, filePath).replace(/\\/g, '/');
-    const groupKey = determineGroup(relPath);
-    const ext = path.extname(filePath).toLowerCase();
-    const lang = LANG_MAP[ext] || '';
-
+  // Baca cache lama
+  let cache = {};
+  if (fs.existsSync(CACHE_FILE)) {
     try {
-      const rawContent = fs.readFileSync(filePath, 'utf8');
-      const cleanContent = compressCode(rawContent);
-
-      const store = getGroupStore(groupKey);
-      store.manifest.push(`- \`${relPath}\``);
-      store.files.push(`### \`${relPath}\`
-\`\`\`${lang}
-${cleanContent}
-\`\`\``);
-    } catch (err) {
-      const store = getGroupStore(groupKey);
-      store.manifest.push(`- \`${relPath}\` (Error)`);
-      store.files.push(`### \`${relPath}\`\n> [Gagal membaca file: ${err.message}]`);
+      cache = JSON.parse(fs.readFileSync(CACHE_FILE, 'utf8'));
+    } catch {
+      cache = {};
     }
-  });
+  }
 
-  // 3. Tulis output dengan struktur Markdown yang ringkas & padat
-  let count = 0;
-  contextMap.forEach((data, groupKey) => {
-    const fileName = `${groupKey}.txt`;
-    const filePath = path.join(OUTPUT_DIR, fileName);
+  // Petakan file ke grup masing-masing
+  const groups = new Map();
+  const dirtyGroups = new Set();
+  const currentFileSet = new Set();
 
-    const header = `# CONTEXT: ${groupKey.toUpperCase()}\n\n## Included Files:\n${data.manifest.join('\n')}\n\n---\n\n`;
-    const body = data.files.join('\n\n');
+  for (const { fullPath, mtime } of allFiles) {
+    const relPath = path.relative(rootDir, fullPath).replace(/\\/g, '/');
+    currentFileSet.add(relPath);
 
-    fs.writeFileSync(filePath, header + body, 'utf8');
-    console.log(` Output: ${OUTPUT_DIR}/${fileName}`);
-    count++;
-  });
+    const groupKey = determineGroup(relPath);
+    if (!groups.has(groupKey)) groups.set(groupKey, []);
+    groups.get(groupKey).push({ fullPath, relPath, mtime });
 
-  console.log(`\n Selesai! Berhasil membuat ${count} file context ringkas di folder '${OUTPUT_DIR}/'.`);
+    // Cek apakah file ini berubah sejak run terakhir
+    if (!cache[relPath] || cache[relPath].mtime !== mtime) {
+      dirtyGroups.add(groupKey);
+    }
+  }
+
+  // Cek apakah ada file yang dihapus
+  for (const cachedRelPath of Object.keys(cache)) {
+    if (!currentFileSet.has(cachedRelPath)) {
+      const g = determineGroup(cachedRelPath);
+      dirtyGroups.add(g);
+      delete cache[cachedRelPath];
+    }
+  }
+
+  // Jika ada filter spesifik, batasi ke grup tersebut
+  const groupsToProcess = targetGroupFilter
+    ? [targetGroupFilter]
+    : Array.from(dirtyGroups);
+
+  if (groupsToProcess.length === 0) {
+    return; // Tidak ada perubahan, keluar instan 0ms!
+  }
+
+  let updatedCount = 0;
+  for (const groupKey of groupsToProcess) {
+    const fileEntries = groups.get(groupKey) || [];
+    // Urutkan alfabetis agar urutan di markdown stabil
+    fileEntries.sort((a, b) => a.relPath.localeCompare(b.relPath));
+
+    const manifest = [];
+    const filesContent = [];
+
+    for (const entry of fileEntries) {
+      const ext = path.extname(entry.fullPath).toLowerCase();
+      const lang = LANG_MAP[ext] || '';
+
+      try {
+        const raw = fs.readFileSync(entry.fullPath, 'utf8');
+        const clean = compressCode(raw);
+        manifest.push(`- \`${entry.relPath}\``);
+        filesContent.push(`### \`${entry.relPath}\`\n\`\`\`${lang}\n${clean}\n\`\`\``);
+
+        // Update cache
+        cache[entry.relPath] = { mtime: entry.mtime };
+      } catch (err) {
+        manifest.push(`- \`${entry.relPath}\` (Error)`);
+        filesContent.push(`### \`${entry.relPath}\`\n> [Error: ${err.message}]`);
+      }
+    }
+
+    const outName = `${groupKey}.txt`;
+    const outPath = path.join(OUTPUT_DIR, outName);
+
+    if (fileEntries.length > 0) {
+      const header = `# CONTEXT: ${groupKey.toUpperCase()}\n\n## Included Files:\n${manifest.join('\n')}\n\n---\n\n`;
+      fs.writeFileSync(outPath, header + filesContent.join('\n\n'), 'utf8');
+      console.log(`⚡ [Context Updated] ${OUTPUT_DIR}/${outName}`);
+      updatedCount++;
+    } else if (fs.existsSync(outPath)) {
+      fs.unlinkSync(outPath);
+    }
+  }
+
+  // Tulis status cache terbaru
+  fs.writeFileSync(CACHE_FILE, JSON.stringify(cache, null, 2), 'utf8');
+
+  if (updatedCount > 0) {
+    console.log(`✅ [Context] ${updatedCount} grup context diperbarui secara inkremental.`);
+  }
 }
 
-generateContexts();
+// Jalankan langsung jika dipanggil via node generate-context.js
+if (import.meta.url === `file:///${process.cwd().replace(/\\/g, '/')}/generate-context.js`) {
+  runIncrementalContext();
+}

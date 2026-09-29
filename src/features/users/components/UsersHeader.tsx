@@ -1,7 +1,7 @@
 // src/features/users/components/UsersHeader.tsx
 import React from "react";
 import { Users, UserPlus } from "lucide-react";
-import { PageHeader } from "@/components/shared/PageHeader";
+import { PageHeader } from "@/components/shared";
 
 interface UsersHeaderProps {
   onOpenCreateModal: () => void;
@@ -12,11 +12,7 @@ export const UsersHeader: React.FC<UsersHeaderProps> = ({ onOpenCreateModal }) =
     <PageHeader
       badgeIcon={<Users className="w-3.5 h-3.5" />}
       badgeLabel="Akses & Hak Pengguna"
-      title={
-        <span className="font-sans font-bold text-white tracking-tight">
-          Kelola <span className="text-indigo-400">Pengguna</span>
-        </span>
-      }
+      title="Kelola Pengguna"
       description="Manajemen akun, role, dan kredensial seluruh pengguna sistem dalam satu tempat terpadu."
       actions={
         <button

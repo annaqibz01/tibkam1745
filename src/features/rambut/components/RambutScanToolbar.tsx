@@ -1,6 +1,16 @@
 // src/features/rambut/components/RambutScanToolbar.tsx
 import React from "react";
-import { Scissors, UserCheck, History, UserPlus, RefreshCw, Wand2, Moon, ScanBarcode } from "lucide-react";
+import {
+  Scissors,
+  UserCheck,
+  History,
+  UserPlus,
+  RefreshCw,
+  Wand2,
+  Moon,
+  ScanBarcode,
+  FileSpreadsheet,
+} from "lucide-react";
 import type { WajibSetorRambutStatusSetorOptions, PeriodeRambutResponse } from "@/types/pocketbase-types";
 import { SegmentedControl, type SegmentOption, type DropdownOption } from "@/components/shared";
 import { QueueToolbar } from "./toolbars/QueueToolbar";
@@ -33,6 +43,7 @@ interface RambutScanToolbarProps {
   isLoading: boolean;
   onOpenPosModal?: () => void;
   onOpenAddPengurusModal?: () => void;
+  onOpenImportPengurusModal?: () => void;
   onOpenGenerateQueue?: () => void;
 }
 
@@ -60,6 +71,7 @@ export const RambutScanToolbar: React.FC<RambutScanToolbarProps> = ({
   isLoading,
   onOpenPosModal,
   onOpenAddPengurusModal,
+  onOpenImportPengurusModal,
   onOpenGenerateQueue,
 }) => {
   const mainTabOptions: SegmentOption<RambutTabType>[] = [
@@ -70,7 +82,7 @@ export const RambutScanToolbar: React.FC<RambutScanToolbarProps> = ({
 
   return (
     <div className="space-y-3 w-full select-none font-sans">
-      {/* BARIS 1: TAB NAVIGASI UTAMA & AKSI POS/GENERATE */}
+      {/* BARIS 1: TAB NAVIGASI UTAMA & AKSI SELEKSI PERIODE / ACTION BUTTONS */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pb-3 border-b border-zinc-800 w-full">
         <SegmentedControl
           options={mainTabOptions}
@@ -97,23 +109,24 @@ export const RambutScanToolbar: React.FC<RambutScanToolbarProps> = ({
             </div>
           </div>
 
+          {/* TAB 1: QUEUE (Tombol 1: w-[145px], Tombol 2: w-[165px]) */}
           {activeTab === "queue" && (
-            <>
+            <div className="flex items-center gap-2 shrink-0">
               {isAdmin && onOpenGenerateQueue && (
                 <button
                   type="button"
                   onClick={onOpenGenerateQueue}
-                  className="h-9 px-3 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-purple-300 hover:text-white font-semibold text-xs border border-zinc-800 hover:border-purple-500/30 transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5"
+                  className="h-9 w-[145px] justify-center px-2.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-purple-300 hover:text-white font-semibold text-xs border border-zinc-800 hover:border-purple-500/30 transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5"
                 >
                   {hasGeneratedQueue ? (
                     <>
-                      <RefreshCw className="w-3.5 h-3.5 text-purple-400" />
-                      <span>Sync Antrean</span>
+                      <RefreshCw className="w-3.5 h-3.5 text-purple-400 shrink-0" />
+                      <span className="truncate">Sync Antrean</span>
                     </>
                   ) : (
                     <>
-                      <Wand2 className="w-3.5 h-3.5 text-purple-400" />
-                      <span>Generate Antrean</span>
+                      <Wand2 className="w-3.5 h-3.5 text-purple-400 shrink-0" />
+                      <span className="truncate">Generate Antrean</span>
                     </>
                   )}
                 </button>
@@ -123,24 +136,42 @@ export const RambutScanToolbar: React.FC<RambutScanToolbarProps> = ({
                 <button
                   type="button"
                   onClick={onOpenPosModal}
-                  className="h-9 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs shadow-sm transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5"
+                  className="h-9 w-[165px] justify-center px-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs shadow-sm transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5"
                 >
-                  <ScanBarcode className="w-3.5 h-3.5 text-amber-300" />
-                  <span>POS Setoran Rambut</span>
+                  <ScanBarcode className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                  <span className="truncate">POS Setoran Rambut</span>
                 </button>
               )}
-            </>
+            </div>
           )}
 
-          {activeTab === "pengurus" && onOpenAddPengurusModal && (
-            <button
-              type="button"
-              onClick={onOpenAddPengurusModal}
-              className="h-9 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs shadow-sm transition-colors flex items-center gap-1.5"
-            >
-              <UserPlus className="w-3.5 h-3.5" />
-              <span>+ Import Pengurus</span>
-            </button>
+          {/* TAB 2: PENGURUS (Tombol 1: w-[145px], Tombol 2: w-[165px]) */}
+          {activeTab === "pengurus" && (
+            <div className="flex items-center gap-2 shrink-0">
+              {onOpenImportPengurusModal && (
+                <button
+                  type="button"
+                  onClick={onOpenImportPengurusModal}
+                  className="h-9 w-[145px] justify-center px-2.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-emerald-400 hover:text-emerald-300 font-semibold text-xs border border-zinc-800 hover:border-emerald-500/30 transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5"
+                  title="Import data pengurus dari file Excel"
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                  <span className="truncate">Import Excel</span>
+                </button>
+              )}
+
+              {onOpenAddPengurusModal && (
+                <button
+                  type="button"
+                  onClick={onOpenAddPengurusModal}
+                  className="h-9 w-[165px] justify-center px-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs shadow-sm transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5"
+                  title="Tambah 1 santri pengurus secara manual"
+                >
+                  <UserPlus className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">Tambah Pengurus</span>
+                </button>
+              )}
+            </div>
           )}
         </div>
       </div>

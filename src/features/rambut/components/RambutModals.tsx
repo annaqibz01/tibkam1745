@@ -60,6 +60,8 @@ export const RambutModals: React.FC<RambutModalsProps> = (p) => {
       <ManagePengurusModal
         isOpen={p.activeModal === "MANAGE_PENGURUS"}
         onClose={() => p.setActiveModal(null)}
+        onSuccess={p.refetchAll}
+        existingJabatans={p.jabatanOptions}
       />
       <RapidScanPosModal
         isOpen={p.activeModal === "POS"}

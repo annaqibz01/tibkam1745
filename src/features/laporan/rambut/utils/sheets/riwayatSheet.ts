@@ -50,7 +50,7 @@ export const buildRiwayatSheet = async (
   exportData.forEach((item, index) => {
     const currentRowIdx = index + 5;
     const row = ws.addRow([
-      { formula: `SUBTOTAL(103, $B$5:B${currentRowIdx})` },
+      { formula: `IF(B${currentRowIdx}<>"", SUBTOTAL(103, $B$5:B${currentRowIdx}), "")` },
       item.idPps,
       item.nama,
       item.alamat,
@@ -69,6 +69,13 @@ export const buildRiwayatSheet = async (
       cell.alignment = { horizontal: [1, 2, 5, 7, 8].includes(colNum) ? "center" : "left", vertical: "middle" };
     });
   });
+
+  if (exportData.length > 0) {
+    ws.autoFilter = {
+      from: { row: 4, column: 1 },
+      to: { row: exportData.length + 4, column: headers.length },
+    };
+  }
 
   autoFitColumnWidths(ws, { 1: 5, 2: 10, 3: 22, 4: 18, 5: 10, 6: 16, 7: 16, 8: 14, 9: 25 }, { 1: 6, 2: 14, 3: 35, 4: 30, 5: 14, 6: 22, 7: 20, 8: 18, 9: 45 });
 };

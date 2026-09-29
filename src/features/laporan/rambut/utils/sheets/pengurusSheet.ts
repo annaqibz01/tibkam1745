@@ -71,7 +71,7 @@ export const buildPengurusSheet = async (
     const isAktif = p.status_aktif !== false;
 
     const row = ws.addRow([
-      { formula: `SUBTOTAL(103, $B$5:B${currentRowIdx})` },
+      { formula: `IF(B${currentRowIdx}<>"", SUBTOTAL(103, $B$5:B${currentRowIdx}), "")` },
       parseIdPps(p.id_pps),
       santri?.nama || "Pengurus / Petugas",
       p.jabatan || "Petugas Cukur",
@@ -123,6 +123,13 @@ export const buildPengurusSheet = async (
       });
     }
   });
+
+  if (listPengurus.length > 0) {
+    ws.autoFilter = {
+      from: { row: 4, column: 1 },
+      to: { row: listPengurus.length + 4, column: headers.length },
+    };
+  }
 
   autoFitColumnWidths(
     ws,

@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 
-const IGNORE_LIST = [
+const IGNORE_LIST = new Set([
   'node_modules',
   '.git',
   '.vscode',
@@ -13,17 +13,18 @@ const IGNORE_LIST = [
   'generate-tree.js',
   'target',
   'gen',
-  'icons'
-];
+  'icons',
+  'contexts',
+]);
 
 function generateTree(dir, prefix = '') {
   let tree = '';
-  const files = fs.readdirSync(dir);
 
-  files.forEach((file, index) => {
-    if (IGNORE_LIST.includes(file)) return;
+  // 1. Filter dulu file yang tidak diabaikan agar kalkulasi isLast akurat
+  const validFiles = fs.readdirSync(dir).filter((file) => !IGNORE_LIST.has(file));
 
-    const isLast = index === files.length - 1;
+  validFiles.forEach((file, index) => {
+    const isLast = index === validFiles.length - 1;
     const fullPath = path.join(dir, file);
     const stats = fs.statSync(fullPath);
 
@@ -37,8 +38,19 @@ function generateTree(dir, prefix = '') {
   return tree;
 }
 
-const rootDir = process.cwd();
-const output = `Proyek: tibkam1745\nRoot: ${rootDir}\n\n${generateTree(rootDir)}`;
+export function runGenerateTree() {
+  try {
+    const rootDir = process.cwd();
+    const output = `Proyek: tibkam1745\nRoot: ${rootDir}\n\n${generateTree(rootDir)}`;
 
-fs.writeFileSync('directory-tree.txt', output);
-console.log('✅ Berhasil membuat directory-tree.txt');
+    fs.writeFileSync('directory-tree.txt', output, 'utf8');
+    console.log('🌲 [Tree Updated] directory-tree.txt berhasil diperbarui.');
+  } catch (err) {
+    console.warn('⚠️ [Tree Error]: Gagal membuat directory-tree.txt:', err);
+  }
+}
+
+// Jalankan langsung jika dipanggil via terminal manual `node generate-tree.js`
+if (import.meta.url === `file:///${process.cwd().replace(/\\/g, '/')}/generate-tree.js`) {
+  runGenerateTree();
+}

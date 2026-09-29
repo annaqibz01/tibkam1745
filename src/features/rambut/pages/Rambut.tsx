@@ -58,7 +58,8 @@ export default function RambutPage() {
         onRefresh={p.refetchAll}
         isLoading={p.isQueueLoading || p.isPengurusLoading}
         onOpenPosModal={() => p.setActiveModal("POS")}
-        onOpenAddPengurusModal={() => p.setActiveModal("IMPORT_PENGURUS")}
+        onOpenAddPengurusModal={() => p.setActiveModal("MANAGE_PENGURUS")} 
+        onOpenImportPengurusModal={() => p.setActiveModal("IMPORT_PENGURUS")} 
         onOpenGenerateQueue={p.handleOpenGenerateQueue}
       />
 

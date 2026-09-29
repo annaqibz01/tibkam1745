@@ -1,3 +1,4 @@
+// src/features/rambut/hooks/page/useRambutPengurusTab.ts
 import { useState, useMemo, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { pb } from "@/lib/pocketbase";
@@ -39,6 +40,23 @@ export function useRambutPengurusTab(perPage: number = 15) {
     return Array.from(set).sort();
   }, [rawPengurusData]);
 
+  const jabatanOptions = useMemo(() => {
+    const set = new Set<string>();
+    rawPengurusData.forEach((p) => {
+      if (p.jabatan) {
+        const trimmed = p.jabatan.trim();
+        if (trimmed) set.add(trimmed);
+        if (trimmed.includes("/")) {
+          trimmed.split("/").forEach((sub) => {
+            const subTrimmed = sub.trim();
+            if (subTrimmed) set.add(subTrimmed);
+          });
+        }
+      }
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b, "id-ID"));
+  }, [rawPengurusData]);
+
   const filteredPengurusData = useMemo(() => {
     const list = rawPengurusData.filter((p) => {
       const santriNama = p.expand?.santri?.nama || "";
@@ -76,6 +94,7 @@ export function useRambutPengurusTab(perPage: number = 15) {
     pengurusDaerahFilter,
     setPengurusDaerahFilter,
     daerahOptions,
+    jabatanOptions,
     filteredPengurusData,
     paginatedPengurusItems,
     totalPengurusItems,

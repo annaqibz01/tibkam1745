@@ -51,7 +51,7 @@ export const buildQueueSheet = async (
   exportData.forEach((item, index) => {
     const currentRowIdx = index + 5;
     const row = ws.addRow([
-      { formula: `SUBTOTAL(103, $B$5:B${currentRowIdx})` },
+      { formula: `IF(B${currentRowIdx}<>"", SUBTOTAL(103, $B$5:B${currentRowIdx}), "")` },
       item.idPps,
       item.nama,
       item.alamat,
@@ -76,6 +76,13 @@ export const buildQueueSheet = async (
       }
     });
   });
+
+  if (exportData.length > 0) {
+    ws.autoFilter = {
+      from: { row: 4, column: 1 },
+      to: { row: exportData.length + 4, column: headers.length },
+    };
+  }
 
   autoFitColumnWidths(ws, { 1: 5, 2: 10, 3: 22, 4: 18, 5: 14, 6: 8, 7: 8, 8: 14, 9: 16, 10: 22 }, { 1: 6, 2: 14, 3: 32, 4: 30, 5: 18, 6: 12, 7: 12, 8: 16, 9: 20, 10: 40 });
 };

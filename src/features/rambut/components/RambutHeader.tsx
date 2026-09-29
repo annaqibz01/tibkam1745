@@ -37,11 +37,7 @@ export const RambutHeader: React.FC<RambutHeaderProps> = ({
       badgeIcon={<Scissors className="w-3.5 h-3.5" />}
       badgeLabel="Modul Layanan Rambut"
       statusBadge={statusBadge}
-      title={
-        <span className="font-sans font-bold text-white tracking-tight">
-          Layanan <span className="text-indigo-400">Rambut Santri</span>
-        </span>
-      }
+      title="Layanan Rambut Santri"
       description="Sistem pemantauan setoran bulanan santri jenjang Aliyah, Kuliah Syariah, serta Petugas/Pengurus Pondok Pesantren Sidogiri."
       actions={
         isAdmin && (
