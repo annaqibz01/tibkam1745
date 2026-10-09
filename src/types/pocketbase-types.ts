@@ -15,6 +15,7 @@ export const Collections = {
 	Master: "master",
 	PengurusSantri: "pengurus_santri",
 	PeriodeRambut: "periode_rambut",
+	PerizinanSantri: "perizinan_santri",
 	PersonilTibkam: "personil_tibkam",
 	RiwayatSetorRambut: "riwayat_setor_rambut",
 	Users: "users",
@@ -191,6 +192,38 @@ export type PeriodeRambutRecord = {
 	updated: IsoAutoDateString
 }
 
+export const PerizinanSantriKeperluanOptions = {
+	"ngempit": "ngempit",
+	"klinik": "klinik",
+	"toko_bangunan": "toko_bangunan",
+	"atm_bank": "atm_bank",
+	"tugas": "tugas",
+	"lainnya": "lainnya",
+} as const
+export type PerizinanSantriKeperluanOptions = typeof PerizinanSantriKeperluanOptions[keyof typeof PerizinanSantriKeperluanOptions]
+
+export const PerizinanSantriStatusOptions = {
+	"keluar": "keluar",
+	"kembali": "kembali",
+} as const
+export type PerizinanSantriStatusOptions = typeof PerizinanSantriStatusOptions[keyof typeof PerizinanSantriStatusOptions]
+export type PerizinanSantriRecord = {
+	created: IsoAutoDateString
+	id: string
+	id_pps: string
+	keperluan?: PerizinanSantriKeperluanOptions
+	keterangan?: string
+	petugas_keluar?: RecordIdString
+	petugas_kembali?: RecordIdString
+	santri?: RecordIdString
+	status?: PerizinanSantriStatusOptions
+	tanggal_hijri: string
+	tanggal_masehi: IsoDateString
+	updated: IsoAutoDateString
+	waktu_keluar_wis?: string
+	waktu_kembali_wis?: string
+}
+
 export type PersonilTibkamRecord = {
 	created: IsoAutoDateString
 	id: string
@@ -221,6 +254,8 @@ export const UsersRoleOptions = {
 	"umum": "umum",
 	"rambut": "rambut",
 	"admin_rambut": "admin_rambut",
+	"admin_humas": "admin_humas",
+	"humas": "humas",
 } as const
 export type UsersRoleOptions = typeof UsersRoleOptions[keyof typeof UsersRoleOptions]
 export type UsersRecord = {
@@ -274,6 +309,7 @@ export type KalenderHijriyahResponse<Texpand = unknown> = Required<KalenderHijri
 export type MasterResponse<Texpand = unknown> = Required<MasterRecord> & BaseSystemFields<Texpand>
 export type PengurusSantriResponse<Texpand = unknown> = Required<PengurusSantriRecord> & BaseSystemFields<Texpand>
 export type PeriodeRambutResponse<Texpand = unknown> = Required<PeriodeRambutRecord> & BaseSystemFields<Texpand>
+export type PerizinanSantriResponse<Texpand = unknown> = Required<PerizinanSantriRecord> & BaseSystemFields<Texpand>
 export type PersonilTibkamResponse<Texpand = unknown> = Required<PersonilTibkamRecord> & BaseSystemFields<Texpand>
 export type RiwayatSetorRambutResponse<Texpand = unknown> = Required<RiwayatSetorRambutRecord> & BaseSystemFields<Texpand>
 export type UsersResponse<Texpand = unknown> = Required<UsersRecord> & AuthSystemFields<Texpand>
@@ -291,6 +327,7 @@ export type CollectionRecords = {
 	master: MasterRecord
 	pengurus_santri: PengurusSantriRecord
 	periode_rambut: PeriodeRambutRecord
+	perizinan_santri: PerizinanSantriRecord
 	personil_tibkam: PersonilTibkamRecord
 	riwayat_setor_rambut: RiwayatSetorRambutRecord
 	users: UsersRecord
@@ -307,6 +344,7 @@ export type CollectionResponses = {
 	master: MasterResponse
 	pengurus_santri: PengurusSantriResponse
 	periode_rambut: PeriodeRambutResponse
+	perizinan_santri: PerizinanSantriResponse
 	personil_tibkam: PersonilTibkamResponse
 	riwayat_setor_rambut: RiwayatSetorRambutResponse
 	users: UsersResponse

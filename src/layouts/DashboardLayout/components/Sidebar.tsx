@@ -4,7 +4,10 @@ import { createPortal } from "react-dom";
 import { NavLink } from "react-router-dom";
 import { useAuth } from "@/features/auth";
 import { getAvatarUrl } from "@/features/users";
-import type { UsersResponse, UsersRoleOptions } from "../../../types/pocketbase-types";
+import type {
+  UsersResponse,
+  UsersRoleOptions,
+} from "../../../types/pocketbase-types";
 import {
   LayoutDashboard,
   User,
@@ -16,6 +19,7 @@ import {
   Database,
   CalendarDays,
   ShieldCheck,
+  DoorOpen,
   FileText,
   type LucideIcon,
 } from "lucide-react";
@@ -29,25 +33,76 @@ interface NavItem {
 
 const Sidebar = () => {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
-  const [hoveredItem, setHoveredItem] = useState<{ title: string; top: number } | null>(null);
+  const [hoveredItem, setHoveredItem] = useState<{
+    title: string;
+    top: number;
+  } | null>(null);
   const hoverTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const { user, logout } = useAuth();
   const currentUser = user as UsersResponse | null;
 
   const menuItems: NavItem[] = [
-    { title: "Dashboard", path: "/dashboard", icon: LayoutDashboard, allowedRoles: ["admin", "admin_rambut", "umum", "rambut"] },
-    { title: "Kelola Pengguna", path: "/users", icon: Users, allowedRoles: ["admin", "admin_rambut"] },
-    { title: "Personil Tibkam", path: "/personil", icon: ShieldCheck, allowedRoles: ["admin", "admin_rambut"] },
-    { title: "Data Master", path: "/master", icon: Database, allowedRoles: ["admin", "admin_rambut", "umum", "rambut"] },
-    { title: "Layanan Rambut", path: "/rambut", icon: Scissors, allowedRoles: ["admin", "admin_rambut", "rambut"] },
-    { title: "Laporan", path: "/laporan", icon: FileText, allowedRoles: ["admin", "admin_rambut", "rambut"] },
-    { title: "Kalender", path: "/kalender", icon: CalendarDays, allowedRoles: ["admin", "admin_rambut", "rambut"] },
-    { title: "Profil Saya", path: "/profile", icon: User, allowedRoles: ["admin", "admin_rambut", "umum", "rambut"] },
+    {
+      title: "Dashboard",
+      path: "/dashboard",
+      icon: LayoutDashboard,
+      allowedRoles: ["admin", "admin_rambut", "umum", "rambut"],
+    },
+    {
+      title: "Kelola Pengguna",
+      path: "/users",
+      icon: Users,
+      allowedRoles: ["admin", "admin_rambut"],
+    },
+    {
+      title: "Personil Tibkam",
+      path: "/personil",
+      icon: ShieldCheck,
+      allowedRoles: ["admin", "admin_rambut"],
+    },
+    {
+      title: "Data Master",
+      path: "/master",
+      icon: Database,
+      allowedRoles: ["admin", "admin_rambut", "umum", "rambut"],
+    },
+    {
+      title: "Perizinan",
+      path: "/perizinan",
+      icon: DoorOpen,
+      allowedRoles: ["admin", "admin_humas", "humas"],
+    },
+    {
+      title: "Layanan Rambut",
+      path: "/rambut",
+      icon: Scissors,
+      allowedRoles: ["admin", "admin_rambut", "rambut"],
+    },
+    {
+      title: "Laporan",
+      path: "/laporan",
+      icon: FileText,
+      allowedRoles: ["admin", "admin_rambut", "rambut"],
+    },
+    {
+      title: "Kalender",
+      path: "/kalender",
+      icon: CalendarDays,
+      allowedRoles: ["admin", "admin_rambut", "rambut"],
+    },
+    {
+      title: "Profil Saya",
+      path: "/profile",
+      icon: User,
+      allowedRoles: ["admin", "admin_rambut", "umum", "rambut"],
+    },
   ];
 
   const filteredMenu = currentUser
-    ? menuItems.filter((item) => item.allowedRoles.includes(currentUser.role as UsersRoleOptions))
+    ? menuItems.filter((item) =>
+        item.allowedRoles.includes(currentUser.role as UsersRoleOptions),
+      )
     : [];
 
   const nameInitial = currentUser?.name
@@ -64,6 +119,10 @@ const Sidebar = () => {
         return "bg-indigo-500/10 text-indigo-400 border-indigo-500/20";
       case "umum":
         return "bg-emerald-500/10 text-emerald-400 border-emerald-500/20";
+      case "admin_humas":
+        return "bg-emerald-500/10 text-emerald-400 border-emerald-500/20";
+      case "humas":
+        return "bg-teal-500/10 text-teal-400 border-teal-500/20";
       default:
         return "bg-zinc-800 text-zinc-400 border-zinc-700";
     }
@@ -78,7 +137,10 @@ const Sidebar = () => {
     setHoveredItem({ title, top });
   };
 
-  const handleMouseEnter = (e: React.MouseEvent<HTMLElement>, title: string) => {
+  const handleMouseEnter = (
+    e: React.MouseEvent<HTMLElement>,
+    title: string,
+  ) => {
     if (window.innerWidth < 1024) return;
 
     const iconEl = e.currentTarget.querySelector("svg");
@@ -206,10 +268,14 @@ const Sidebar = () => {
                   <>
                     <Icon
                       className={`w-5 h-5 shrink-0 ${
-                        isActive ? "text-indigo-400" : "text-zinc-400 group-hover:text-zinc-200"
+                        isActive
+                          ? "text-indigo-400"
+                          : "text-zinc-400 group-hover:text-zinc-200"
                       }`}
                     />
-                    <span className="ml-2.5 truncate lg:hidden">{item.title}</span>
+                    <span className="ml-2.5 truncate lg:hidden">
+                      {item.title}
+                    </span>
                   </>
                 )}
               </NavLink>
@@ -245,7 +311,10 @@ const Sidebar = () => {
           >
             <div
               className="flex items-center"
-              style={{ animation: "tooltipFadeSlide 0.25s cubic-bezier(0.22, 0.61, 0.36, 1)" }}
+              style={{
+                animation:
+                  "tooltipFadeSlide 0.25s cubic-bezier(0.22, 0.61, 0.36, 1)",
+              }}
             >
               <div className="w-0 h-0 border-y-8 border-y-transparent border-r-8 border-r-zinc-800" />
               <div className="ml-[-1px] px-3 py-1.5 rounded-md bg-zinc-800 text-zinc-100 text-xs font-medium whitespace-nowrap shadow-xl border border-zinc-700">
@@ -253,7 +322,7 @@ const Sidebar = () => {
               </div>
             </div>
           </div>,
-          document.body
+          document.body,
         )}
     </>
   );

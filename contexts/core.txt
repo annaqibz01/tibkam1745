@@ -144,7 +144,7 @@ execSync(cmd, { stdio: 'inherit' });
 {
   "name": "tibkam1745",
   "private": true,
-  "version": "1.6.1",
+  "version": "1.7.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -226,6 +226,7 @@ import {
   LaporanCenter,
 } from "@/features/laporan";
 import { PersonilPage as Personil } from "@/features/personil";
+import { PerizinanPage as Perizinan } from "@/features/perizinan";
 import { CustomTitleBar } from "@/components/shared";
 
 export default function App() {
@@ -308,6 +309,16 @@ export default function App() {
                       allowedRoles={["admin", "admin_rambut", "rambut"]}
                     >
                       <Kalender />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/perizinan"
+                  element={
+                    <ProtectedRoute
+                      allowedRoles={["admin", "admin_humas", "humas"]}
+                    >
+                      <Perizinan />
                     </ProtectedRoute>
                   }
                 />
@@ -2378,7 +2389,10 @@ import { createPortal } from "react-dom";
 import { NavLink } from "react-router-dom";
 import { useAuth } from "@/features/auth";
 import { getAvatarUrl } from "@/features/users";
-import type { UsersResponse, UsersRoleOptions } from "../../../types/pocketbase-types";
+import type {
+  UsersResponse,
+  UsersRoleOptions,
+} from "../../../types/pocketbase-types";
 import {
   LayoutDashboard,
   User,
@@ -2390,6 +2404,7 @@ import {
   Database,
   CalendarDays,
   ShieldCheck,
+  DoorOpen,
   FileText,
   type LucideIcon,
 } from "lucide-react";
@@ -2403,25 +2418,76 @@ interface NavItem {
 
 const Sidebar = () => {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
-  const [hoveredItem, setHoveredItem] = useState<{ title: string; top: number } | null>(null);
+  const [hoveredItem, setHoveredItem] = useState<{
+    title: string;
+    top: number;
+  } | null>(null);
   const hoverTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const { user, logout } = useAuth();
   const currentUser = user as UsersResponse | null;
 
   const menuItems: NavItem[] = [
-    { title: "Dashboard", path: "/dashboard", icon: LayoutDashboard, allowedRoles: ["admin", "admin_rambut", "umum", "rambut"] },
-    { title: "Kelola Pengguna", path: "/users", icon: Users, allowedRoles: ["admin", "admin_rambut"] },
-    { title: "Personil Tibkam", path: "/personil", icon: ShieldCheck, allowedRoles: ["admin", "admin_rambut"] },
-    { title: "Data Master", path: "/master", icon: Database, allowedRoles: ["admin", "admin_rambut", "umum", "rambut"] },
-    { title: "Layanan Rambut", path: "/rambut", icon: Scissors, allowedRoles: ["admin", "admin_rambut", "rambut"] },
-    { title: "Laporan", path: "/laporan", icon: FileText, allowedRoles: ["admin", "admin_rambut", "rambut"] },
-    { title: "Kalender", path: "/kalender", icon: CalendarDays, allowedRoles: ["admin", "admin_rambut", "rambut"] },
-    { title: "Profil Saya", path: "/profile", icon: User, allowedRoles: ["admin", "admin_rambut", "umum", "rambut"] },
+    {
+      title: "Dashboard",
+      path: "/dashboard",
+      icon: LayoutDashboard,
+      allowedRoles: ["admin", "admin_rambut", "umum", "rambut"],
+    },
+    {
+      title: "Kelola Pengguna",
+      path: "/users",
+      icon: Users,
+      allowedRoles: ["admin", "admin_rambut"],
+    },
+    {
+      title: "Personil Tibkam",
+      path: "/personil",
+      icon: ShieldCheck,
+      allowedRoles: ["admin", "admin_rambut"],
+    },
+    {
+      title: "Data Master",
+      path: "/master",
+      icon: Database,
+      allowedRoles: ["admin", "admin_rambut", "umum", "rambut"],
+    },
+    {
+      title: "Perizinan",
+      path: "/perizinan",
+      icon: DoorOpen,
+      allowedRoles: ["admin", "admin_humas", "humas"],
+    },
+    {
+      title: "Layanan Rambut",
+      path: "/rambut",
+      icon: Scissors,
+      allowedRoles: ["admin", "admin_rambut", "rambut"],
+    },
+    {
+      title: "Laporan",
+      path: "/laporan",
+      icon: FileText,
+      allowedRoles: ["admin", "admin_rambut", "rambut"],
+    },
+    {
+      title: "Kalender",
+      path: "/kalender",
+      icon: CalendarDays,
+      allowedRoles: ["admin", "admin_rambut", "rambut"],
+    },
+    {
+      title: "Profil Saya",
+      path: "/profile",
+      icon: User,
+      allowedRoles: ["admin", "admin_rambut", "umum", "rambut"],
+    },
   ];
 
   const filteredMenu = currentUser
-    ? menuItems.filter((item) => item.allowedRoles.includes(currentUser.role as UsersRoleOptions))
+    ? menuItems.filter((item) =>
+        item.allowedRoles.includes(currentUser.role as UsersRoleOptions),
+      )
     : [];
 
   const nameInitial = currentUser?.name
@@ -2438,6 +2504,10 @@ const Sidebar = () => {
         return "bg-indigo-500/10 text-indigo-400 border-indigo-500/20";
       case "umum":
         return "bg-emerald-500/10 text-emerald-400 border-emerald-500/20";
+      case "admin_humas":
+        return "bg-emerald-500/10 text-emerald-400 border-emerald-500/20";
+      case "humas":
+        return "bg-teal-500/10 text-teal-400 border-teal-500/20";
       default:
         return "bg-zinc-800 text-zinc-400 border-zinc-700";
     }
@@ -2452,7 +2522,10 @@ const Sidebar = () => {
     setHoveredItem({ title, top });
   };
 
-  const handleMouseEnter = (e: React.MouseEvent<HTMLElement>, title: string) => {
+  const handleMouseEnter = (
+    e: React.MouseEvent<HTMLElement>,
+    title: string,
+  ) => {
     if (window.innerWidth < 1024) return;
 
     const iconEl = e.currentTarget.querySelector("svg");
@@ -2580,10 +2653,14 @@ const Sidebar = () => {
                   <>
                     <Icon
                       className={`w-5 h-5 shrink-0 ${
-                        isActive ? "text-indigo-400" : "text-zinc-400 group-hover:text-zinc-200"
+                        isActive
+                          ? "text-indigo-400"
+                          : "text-zinc-400 group-hover:text-zinc-200"
                       }`}
                     />
-                    <span className="ml-2.5 truncate lg:hidden">{item.title}</span>
+                    <span className="ml-2.5 truncate lg:hidden">
+                      {item.title}
+                    </span>
                   </>
                 )}
               </NavLink>
@@ -2619,7 +2696,10 @@ const Sidebar = () => {
           >
             <div
               className="flex items-center"
-              style={{ animation: "tooltipFadeSlide 0.25s cubic-bezier(0.22, 0.61, 0.36, 1)" }}
+              style={{
+                animation:
+                  "tooltipFadeSlide 0.25s cubic-bezier(0.22, 0.61, 0.36, 1)",
+              }}
             >
               <div className="w-0 h-0 border-y-8 border-y-transparent border-r-8 border-r-zinc-800" />
               <div className="ml-[-1px] px-3 py-1.5 rounded-md bg-zinc-800 text-zinc-100 text-xs font-medium whitespace-nowrap shadow-xl border border-zinc-700">
@@ -2627,7 +2707,7 @@ const Sidebar = () => {
               </div>
             </div>
           </div>,
-          document.body
+          document.body,
         )}
     </>
   );
@@ -2749,6 +2829,7 @@ export const Collections = {
 	Master: "master",
 	PengurusSantri: "pengurus_santri",
 	PeriodeRambut: "periode_rambut",
+	PerizinanSantri: "perizinan_santri",
 	PersonilTibkam: "personil_tibkam",
 	RiwayatSetorRambut: "riwayat_setor_rambut",
 	Users: "users",
@@ -2925,6 +3006,38 @@ export type PeriodeRambutRecord = {
 	updated: IsoAutoDateString
 }
 
+export const PerizinanSantriKeperluanOptions = {
+	"ngempit": "ngempit",
+	"klinik": "klinik",
+	"toko_bangunan": "toko_bangunan",
+	"atm_bank": "atm_bank",
+	"tugas": "tugas",
+	"lainnya": "lainnya",
+} as const
+export type PerizinanSantriKeperluanOptions = typeof PerizinanSantriKeperluanOptions[keyof typeof PerizinanSantriKeperluanOptions]
+
+export const PerizinanSantriStatusOptions = {
+	"keluar": "keluar",
+	"kembali": "kembali",
+} as const
+export type PerizinanSantriStatusOptions = typeof PerizinanSantriStatusOptions[keyof typeof PerizinanSantriStatusOptions]
+export type PerizinanSantriRecord = {
+	created: IsoAutoDateString
+	id: string
+	id_pps: string
+	keperluan?: PerizinanSantriKeperluanOptions
+	keterangan?: string
+	petugas_keluar?: RecordIdString
+	petugas_kembali?: RecordIdString
+	santri?: RecordIdString
+	status?: PerizinanSantriStatusOptions
+	tanggal_hijri: string
+	tanggal_masehi: IsoDateString
+	updated: IsoAutoDateString
+	waktu_keluar_wis?: string
+	waktu_kembali_wis?: string
+}
+
 export type PersonilTibkamRecord = {
 	created: IsoAutoDateString
 	id: string
@@ -2955,6 +3068,8 @@ export const UsersRoleOptions = {
 	"umum": "umum",
 	"rambut": "rambut",
 	"admin_rambut": "admin_rambut",
+	"admin_humas": "admin_humas",
+	"humas": "humas",
 } as const
 export type UsersRoleOptions = typeof UsersRoleOptions[keyof typeof UsersRoleOptions]
 export type UsersRecord = {
@@ -3008,6 +3123,7 @@ export type KalenderHijriyahResponse<Texpand = unknown> = Required<KalenderHijri
 export type MasterResponse<Texpand = unknown> = Required<MasterRecord> & BaseSystemFields<Texpand>
 export type PengurusSantriResponse<Texpand = unknown> = Required<PengurusSantriRecord> & BaseSystemFields<Texpand>
 export type PeriodeRambutResponse<Texpand = unknown> = Required<PeriodeRambutRecord> & BaseSystemFields<Texpand>
+export type PerizinanSantriResponse<Texpand = unknown> = Required<PerizinanSantriRecord> & BaseSystemFields<Texpand>
 export type PersonilTibkamResponse<Texpand = unknown> = Required<PersonilTibkamRecord> & BaseSystemFields<Texpand>
 export type RiwayatSetorRambutResponse<Texpand = unknown> = Required<RiwayatSetorRambutRecord> & BaseSystemFields<Texpand>
 export type UsersResponse<Texpand = unknown> = Required<UsersRecord> & AuthSystemFields<Texpand>
@@ -3025,6 +3141,7 @@ export type CollectionRecords = {
 	master: MasterRecord
 	pengurus_santri: PengurusSantriRecord
 	periode_rambut: PeriodeRambutRecord
+	perizinan_santri: PerizinanSantriRecord
 	personil_tibkam: PersonilTibkamRecord
 	riwayat_setor_rambut: RiwayatSetorRambutRecord
 	users: UsersRecord
@@ -3041,6 +3158,7 @@ export type CollectionResponses = {
 	master: MasterResponse
 	pengurus_santri: PengurusSantriResponse
 	periode_rambut: PeriodeRambutResponse
+	perizinan_santri: PerizinanSantriResponse
 	personil_tibkam: PersonilTibkamResponse
 	riwayat_setor_rambut: RiwayatSetorRambutResponse
 	users: UsersResponse
@@ -3377,9 +3495,24 @@ export const executePrint = async (
 // src/utils/userHelpers.ts
 import type { UsersRoleOptions } from "../types/pocketbase-types";
 
-export const ROLE_OPTIONS: UsersRoleOptions[] = ["admin", "admin_rambut", "rambut", "umum"];
+export const ROLE_OPTIONS = [
+  "admin",
+  "admin_rambut",
+  "rambut",
+  "admin_humas",
+  "humas",
+  "umum",
+];
 export const STATUS_OPTIONS = ["Semua Status", "Aktif", "Nonaktif"];
-export const ROLE_FILTER_OPTIONS = ["Semua Role", "admin", "admin_rambut", "rambut", "umum"];
+export const ROLE_FILTER_OPTIONS = [
+  "Semua Role",
+  "admin",
+  "admin_rambut",
+  "rambut",
+  "admin_humas",
+  "humas",
+  "umum",
+];
 
 export const roleBadgeClass = (role: string) => {
   switch (role) {
@@ -3389,6 +3522,10 @@ export const roleBadgeClass = (role: string) => {
       return "bg-amber-600/20 text-amber-300 border-amber-500/40";
     case "rambut":
       return "bg-blue-600/20 text-blue-300 border-blue-500/40";
+    case "admin_humas":
+      return "bg-emerald-600/20 text-emerald-300 border-emerald-500/40";
+    case "humas":
+      return "bg-teal-600/20 text-teal-300 border-teal-500/40";
     case "umum":
       return "bg-gray-600/20 text-gray-300 border-gray-500/40";
     default:

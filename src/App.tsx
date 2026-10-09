@@ -15,6 +15,7 @@ import {
   LaporanCenter,
 } from "@/features/laporan";
 import { PersonilPage as Personil } from "@/features/personil";
+import { PerizinanPage as Perizinan } from "@/features/perizinan";
 import { CustomTitleBar } from "@/components/shared";
 
 export default function App() {
@@ -97,6 +98,16 @@ export default function App() {
                       allowedRoles={["admin", "admin_rambut", "rambut"]}
                     >
                       <Kalender />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/perizinan"
+                  element={
+                    <ProtectedRoute
+                      allowedRoles={["admin", "admin_humas", "humas"]}
+                    >
+                      <Perizinan />
                     </ProtectedRoute>
                   }
                 />
