@@ -121,7 +121,7 @@ export const PerizinanStats: React.FC<Props> = ({ stats, isLoading = false }) =>
     {
       title: "Santri di Luar",
       value: stats.diLuar.toLocaleString("id-ID"),
-      sub: "Belum kembali ke asrama",
+      sub: "Belum kembali ke pondok",
       icon: Clock,
       iconBox: "bg-amber-500/10 border-amber-500/20 text-amber-400",
       dotColor: "bg-amber-400",

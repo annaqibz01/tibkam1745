@@ -1,0 +1,237 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Frontend (TypeScript, Generator & Build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check generator syntax
+        run: node --check scripts/generate.js
+
+      - name: Strict checkJs on generator
+        run: >-
+          npx tsc --ignoreConfig --noEmit --allowJs --checkJs --strict
+          --types node --target ESNext --module NodeNext
+          --moduleResolution NodeNext --skipLibCheck scripts/generate.js
+
+      - name: TypeScript typecheck
+        run: npx tsc --noEmit
+
+      - name: Build frontend bundle (Tauri target)
+        env:
+          TAURI_ENV_PLATFORM: windows
+        run: npx vite build
+
+      - name: Inline hygiene checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          if grep -En '(:|\bas\b|<)[[:space:]]*any\b' scripts/generate.js src/types/pocketbase-types.ts; then
+            echo "::error::Disallowed 'any' type found in generator or generated types."
+            exit 1
+          fi
+          if grep -rnE 'generate-(context|tree|types)\.js' . --exclude-dir=node_modules --exclude-dir=.git --exclude-dir=contexts --exclude-dir=dist --exclude-dir=target; then
+            echo "::error::Stale generate-*.js reference found."
+            exit 1
+          fi
+          if grep -rnE 'type=["'\'']date["'\'']' src/features/laporan/; then
+            echo "::error::Raw HTML date input found in src/features/laporan/."
+            exit 1
+          fi
+          echo "Inline hygiene checks passed."
+
+  go-sidecars:
+    name: Go Sidecar (${{ matrix.sidecar }})
+    runs-on: windows-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        sidecar:
+          - printer-service
+          - photo-processor
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version-file: sidecars/${{ matrix.sidecar }}/go.mod
+          cache: false
+
+      - name: Vet sidecar
+        working-directory: sidecars/${{ matrix.sidecar }}
+        shell: pwsh
+        run: go vet ./...
+
+      - name: Build sidecar
+        working-directory: sidecars/${{ matrix.sidecar }}
+        shell: pwsh
+        run: go build ./...
+
+      - name: Test sidecar
+        working-directory: sidecars/${{ matrix.sidecar }}
+        shell: pwsh
+        run: go test ./...
+
+      - name: Check formatting (non-blocking for existing files)
+        working-directory: sidecars/${{ matrix.sidecar }}
+        shell: pwsh
+        run: |
+          $unformatted = @(gofmt -l .)
+          if ($unformatted.Count -gt 0) {
+            Write-Output "::warning::Unformatted Go files in sidecars/${{ matrix.sidecar }}: $($unformatted -join ', ')"
+          } else {
+            Write-Output "gofmt clean."
+          }
+
+  rust-tauri:
+    name: Rust / Tauri Check & Test
+    runs-on: windows-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Cargo dependencies
+        uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: "src-tauri -> target"
+
+      - name: Create ephemeral resource stubs for tauri-build
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory -Force -Path "src-tauri/bin" | Out-Null
+          foreach ($stub in @("pocketbase.exe", "koleksi_awal.db", "printer_service.exe", "photo_processor.exe")) {
+            $p = Join-Path "src-tauri/bin" $stub
+            if (-not (Test-Path -LiteralPath $p)) {
+              New-Item -ItemType File -Force -Path $p | Out-Null
+            }
+          }
+
+      - name: Cargo check (locked)
+        working-directory: src-tauri
+        shell: pwsh
+        run: cargo check --all-targets --locked
+
+      - name: Cargo clippy (informational warnings allowed)
+        working-directory: src-tauri
+        shell: pwsh
+        run: cargo clippy --all-targets
+
+      - name: Cargo fmt check (non-blocking for existing diffs)
+        working-directory: src-tauri
+        continue-on-error: true
+        shell: pwsh
+        run: cargo fmt --check
+
+      - name: Cargo test (locked)
+        working-directory: src-tauri
+        shell: pwsh
+        run: cargo test --locked
+
+  hygiene-and-security:
+    name: Hygiene, Parity & Security
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Manifest version parity check
+        shell: bash
+        run: |
+          set -euo pipefail
+          PKG_VER=$(node -p "require('./package.json').version")
+          TAURI_VER=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          CARGO_VER=$(grep -m1 -E '^version[[:space:]]*=[[:space:]]*"[^"]+"' src-tauri/Cargo.toml | sed -E 's/^version[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/')
+          echo "Versions: package.json=${PKG_VER} Cargo.toml=${CARGO_VER} tauri.conf.json=${TAURI_VER}"
+          if [[ "${PKG_VER}" != "${TAURI_VER}" || "${PKG_VER}" != "${CARGO_VER}" ]]; then
+            echo "::error::Manifest version mismatch detected."
+            exit 1
+          fi
+
+      - name: Tracked risky-artifact guard
+        shell: bash
+        run: |
+          set -euo pipefail
+          BAD=$(git ls-files | grep -Ei '(^|/)pb_data/|\.(exe|dll|so|dylib|db|sqlite|sqlite3|log|pem|key|pfx)$|(^|/)\.env(\.|$)' | grep -viE '\.env\.example$' || true)
+          if [[ -n "${BAD}" ]]; then
+            echo "::error::Risky artifact(s) tracked in Git:"
+            echo "${BAD}"
+            exit 1
+          fi
+          echo "No risky artifacts tracked in Git."
+
+      - name: Migration timestamp uniqueness check
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -d pb_migrations ]]; then
+            DUPES=$(find pb_migrations -maxdepth 1 -type f -name '*.js' -printf '%f\n' | sed -E 's/^([0-9]+)_.*/\1/' | sort | uniq -d || true)
+            if [[ -n "${DUPES}" ]]; then
+              echo "::error::Duplicate pb_migrations timestamp prefix(es): ${DUPES}"
+              exit 1
+            fi
+          fi
+          echo "pb_migrations timestamps are unique."
+
+      - name: npm audit (non-blocking for pre-existing advisories)
+        continue-on-error: true
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Gitleaks secret scan
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
