@@ -47,7 +47,7 @@ const Sidebar = () => {
       title: "Dashboard",
       path: "/dashboard",
       icon: LayoutDashboard,
-      allowedRoles: ["admin", "admin_rambut", "umum", "rambut"],
+      allowedRoles: ["admin", "admin_rambut", "admin_humas", "umum", "rambut", "humas"],
     },
     {
       title: "Kelola Pengguna",
@@ -65,7 +65,7 @@ const Sidebar = () => {
       title: "Data Master",
       path: "/master",
       icon: Database,
-      allowedRoles: ["admin", "admin_rambut", "umum", "rambut"],
+      allowedRoles: ["admin", "admin_rambut", "admin_humas", "umum", "rambut", "humas"],
     },
     {
       title: "Perizinan",
@@ -95,7 +95,7 @@ const Sidebar = () => {
       title: "Profil Saya",
       path: "/profile",
       icon: User,
-      allowedRoles: ["admin", "admin_rambut", "umum", "rambut"],
+      allowedRoles: ["admin", "admin_rambut", "admin_humas", "umum", "rambut", "humas"],
     },
   ];
 
@@ -115,6 +115,8 @@ const Sidebar = () => {
     switch (currentUser?.role) {
       case "admin":
         return "bg-purple-500/10 text-purple-400 border-purple-500/20";
+      case "admin_rambut":
+        return "bg-amber-600/20 text-amber-300 border-amber-500/40";
       case "rambut":
         return "bg-indigo-500/10 text-indigo-400 border-indigo-500/20";
       case "umum":

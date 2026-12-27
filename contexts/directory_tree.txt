@@ -136,8 +136,7 @@ Root: D:\project\tibkam1745
 │   │   │       └── Kalender.tsx
 │   │   ├── laporan
 │   │   │   ├── components
-│   │   │   │   ├── LaporanCenter.tsx
-│   │   │   │   └── LaporanRedirect.tsx
+│   │   │   │   └── LaporanCenter.tsx
 │   │   │   ├── core
 │   │   │   │   └── utils
 │   │   │   │       ├── excelHelpers.ts
