@@ -1,11 +1,58 @@
 # CONTEXT: CORE
 
 ## Included Files:
-- `generate-tree.js`
-- `generate-types.js`
 - `index.html`
 - `package.json`
+- `pb_hooks/custom_backup.pb.js`
+- `pb_migrations/1783536622_updated_users.js`
+- `pb_migrations/1783536637_updated_users.js`
+- `pb_migrations/1783536915_updated_users.js`
+- `pb_migrations/1783537068_updated_users.js`
+- `pb_migrations/1783665808_updated_users.js`
+- `pb_migrations/1783666034_updated_users.js`
+- `pb_migrations/1783667448_updated_users.js`
+- `pb_migrations/1783667560_updated_users.js`
+- `pb_migrations/1783672037_created_master.js`
+- `pb_migrations/1783682697_updated_master.js`
+- `pb_migrations/1783683000_updated_master.js`
+- `pb_migrations/1783857534_created_kalender_hijriyah.js`
+- `pb_migrations/1783859891_updated_kalender_hijriyah.js`
+- `pb_migrations/1783862143_updated_kalender_hijriyah.js`
+- `pb_migrations/1783862171_updated_kalender_hijriyah.js`
+- `pb_migrations/1783910484_created_periode_rambut.js`
+- `pb_migrations/1783910693_created_pengurus_santri.js`
+- `pb_migrations/1783910924_created_wajib_setor_rambut.js`
+- `pb_migrations/1783911194_created_riwayat_setor_rambut.js`
+- `pb_migrations/1783911318_updated_periode_rambut.js`
+- `pb_migrations/1783911500_updated_periode_rambut.js`
+- `pb_migrations/1783911699_updated_pengurus_santri.js`
+- `pb_migrations/1783911778_updated_wajib_setor_rambut.js`
+- `pb_migrations/1783911830_updated_riwayat_setor_rambut.js`
+- `pb_migrations/1783911884_updated_kalender_hijriyah.js`
+- `pb_migrations/1783912032_updated_master.js`
+- `pb_migrations/1784370885_updated_users.js`
+- `pb_migrations/1784894570_updated_users.js`
+- `pb_migrations/1784895397_updated_periode_rambut.js`
+- `pb_migrations/1784895410_updated_periode_rambut.js`
+- `pb_migrations/1785071687_updated_users.js`
+- `pb_migrations/1785499676_updated_users.js`
+- `pb_migrations/1785501896_updated_users.js`
+- `pb_migrations/1785502314_updated_master.js`
+- `pb_migrations/1786175838_updated_master.js`
+- `pb_migrations/1786260809_created_personil_tibkam.js`
+- `pb_migrations/1786262345_updated_personil_tibkam.js`
+- `pb_migrations/1786262380_updated_riwayat_setor_rambut.js`
+- `pb_migrations/1786262403_updated_wajib_setor_rambut.js`
+- `pb_migrations/1786262428_updated_periode_rambut.js`
+- `pb_migrations/1786262458_updated_pengurus_santri.js`
+- `pb_migrations/1786262483_updated_kalender_hijriyah.js`
+- `pb_migrations/1786262503_updated_users.js`
+- `pb_migrations/1791545489_updated_users.js`
+- `pb_migrations/1791546122_created_perizinan_santri.js`
+- `pb_migrations/1791548258_updated_perizinan_santri.js`
+- `pb_migrations/1791553116_updated_perizinan_santri.js`
 - `postcss.config.js`
+- `scripts/generate.js`
 - `src/App.tsx`
 - `src/components/shared/BaseModal.tsx`
 - `src/components/shared/BaseToolbar.tsx`
@@ -45,82 +92,6 @@
 
 ---
 
-### `generate-tree.js`
-```javascript
-import fs from 'fs';
-import path from 'path';
-
-const IGNORE_LIST = new Set([
-  'node_modules',
-  '.git',
-  '.vscode',
-  'dist',
-  'build',
-  '.env',
-  'package-lock.json',
-  'directory-tree.txt',
-  'generate-tree.js',
-  'target',
-  'gen',
-  'icons',
-  'contexts',
-]);
-
-function generateTree(dir, prefix = '') {
-  let tree = '';
-
-  // 1. Filter dulu file yang tidak diabaikan agar kalkulasi isLast akurat
-  const validFiles = fs.readdirSync(dir).filter((file) => !IGNORE_LIST.has(file));
-
-  validFiles.forEach((file, index) => {
-    const isLast = index === validFiles.length - 1;
-    const fullPath = path.join(dir, file);
-    const stats = fs.statSync(fullPath);
-
-    tree += `${prefix}${isLast ? '└── ' : '├── '}${file}\n`;
-
-    if (stats.isDirectory()) {
-      tree += generateTree(fullPath, prefix + (isLast ? '    ' : '│   '));
-    }
-  });
-
-  return tree;
-}
-
-export function runGenerateTree() {
-  try {
-    const rootDir = process.cwd();
-    const output = `Proyek: tibkam1745\nRoot: ${rootDir}\n\n${generateTree(rootDir)}`;
-
-    fs.writeFileSync('directory-tree.txt', output, 'utf8');
-    console.log('🌲 [Tree Updated] directory-tree.txt berhasil diperbarui.');
-  } catch (err) {
-    console.warn('⚠️ [Tree Error]: Gagal membuat directory-tree.txt:', err);
-  }
-}
-
-// Jalankan langsung jika dipanggil via terminal manual `node generate-tree.js`
-if (import.meta.url === `file:///${process.cwd().replace(/\\/g, '/')}/generate-tree.js`) {
-  runGenerateTree();
-}
-```
-
-### `generate-types.js`
-```javascript
-import { execSync } from 'child_process';
-
-const { PB_URL, PB_EMAIL, PB_PASSWORD } = process.env;
-
-if (!PB_URL || !PB_EMAIL || !PB_PASSWORD) {
-  console.error("❌ Pastikan PB_URL, PB_EMAIL, dan PB_PASSWORD sudah diisi di file .env");
-  process.exit(1);
-}
-
-const cmd = `npx pocketbase-typegen --url ${PB_URL} --email ${PB_EMAIL} --password ${PB_PASSWORD} --out src/types/pocketbase-types.ts`;
-
-execSync(cmd, { stdio: 'inherit' });
-```
-
 ### `index.html`
 ```html
 <!DOCTYPE html>
@@ -151,7 +122,12 @@ execSync(cmd, { stdio: 'inherit' });
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rimraf dist src-tauri/target",
-    "typegen": "node --env-file=.env generate-types.js"
+    "gen:tree": "node scripts/generate.js tree",
+    "gen:context": "node scripts/generate.js context",
+    "gen:local": "node scripts/generate.js local",
+    "gen:types": "node --env-file-if-exists=.env scripts/generate.js types",
+    "gen:all": "node --env-file-if-exists=.env scripts/generate.js all",
+    "typegen": "npm run gen:types"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.4.0",
@@ -197,6 +173,2916 @@ execSync(cmd, { stdio: 'inherit' });
 }
 ```
 
+### `pb_hooks/custom_backup.pb.js`
+```javascript
+// pb_hooks/custom_backup.pb.js
+
+routerAdd("POST", "/api/custom-auto-backup", (e) => {
+    // 1. Cek otentikasi user
+    const authRecord = e.get("authRecord");
+    if (!authRecord) {
+        return e.json(401, { message: "Sesi tidak valid atau belum login!" });
+    }
+
+    // 2. Buat nama file backup harian (Format: auto_backup_YYYY-MM-DD.zip)
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+    const todayStr = `${year}-${month}-${day}`;
+    const backupName = `auto_backup_${todayStr}.zip`;
+
+    try {
+        // Panggil engine internal PocketBase untuk membuat file ZIP
+        $app.createBackup(e.request.context(), backupName);
+        return e.json(200, { success: true, file: backupName });
+    } catch (err) {
+        // Jika file cadangan hari ini sudah pernah dibuat sebelumnya
+        return e.json(200, { success: true, file: backupName, note: "File cadangan sudah ada" });
+    }
+}, $apis.requireRecordAuth());
+```
+
+### `pb_migrations/1783536622_updated_users.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = app.findCollectionByNameOrId("_pb_users_auth_")
+
+  // update collection data
+  unmarshal({
+    "indexes": [
+      "CREATE UNIQUE INDEX `idx_tokenKey__pb_users_auth_` ON `users` (`tokenKey`)",
+      "CREATE UNIQUE INDEX `idx_email__pb_users_auth_` ON `users` (`email`) WHERE `email` != ''",
+      "CREATE UNIQUE INDEX `idx_1ssykfas8r` ON `users` (`username`)"
+    ]
+  }, collection)
+
+  // add field
+  collection.fields.addAt(8, new Field({
+    "autogeneratePattern": "",
+    "help": "",
+    "hidden": false,
+    "id": "text4166911607",
+    "max": 0,
+    "min": 0,
+    "name": "username",
+    "pattern": "",
+    "presentable": false,
+    "primaryKey": false,
+    "required": true,
+    "system": false,
+    "type": "text"
+  }))
+
+  // update field
+  collection.fields.addAt(3, new Field({
+    "exceptDomains": null,
+    "help": "",
+    "hidden": false,
+    "id": "email3885137012",
+    "name": "email",
+    "onlyDomains": null,
+    "presentable": false,
+    "required": false,
+    "system": true,
+    "type": "email"
+  }))
+
+  // update field
+  collection.fields.addAt(6, new Field({
+    "autogeneratePattern": "",
+    "help": "",
+    "hidden": false,
+    "id": "text1579384326",
+    "max": 255,
+    "min": 0,
+    "name": "name",
+    "pattern": "",
+    "presentable": false,
+    "primaryKey": false,
+    "required": true,
+    "system": false,
+    "type": "text"
+  }))
+
+  return app.save(collection)
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("_pb_users_auth_")
+
+  // update collection data
+  unmarshal({
+    "indexes": [
+      "CREATE UNIQUE INDEX `idx_tokenKey__pb_users_auth_` ON `users` (`tokenKey`)",
+      "CREATE UNIQUE INDEX `idx_email__pb_users_auth_` ON `users` (`email`) WHERE `email` != ''"
+    ]
+  }, collection)
+
+  // remove field
+  collection.fields.removeById("text4166911607")
+
+  // update field
+  collection.fields.addAt(3, new Field({
+    "exceptDomains": null,
+    "help": "",
+    "hidden": false,
+    "id": "email3885137012",
+    "name": "email",
+    "onlyDomains": null,
+    "presentable": false,
+    "required": true,
+    "system": true,
+    "type": "email"
+  }))
+
+  // update field
+  collection.fields.addAt(6, new Field({
+    "autogeneratePattern": "",
+    "help": "",
+    "hidden": false,
+    "id": "text1579384326",
+    "max": 255,
+    "min": 0,
+    "name": "name",
+    "pattern": "",
+    "presentable": false,
+    "primaryKey": false,
+    "required": false,
+    "system": false,
+    "type": "text"
+  }))
+
+  return app.save(collection)
+})
+```
+
+### `pb_migrations/1783536637_updated_users.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = app.findCollectionByNameOrId("_pb_users_auth_")
+
+  // update collection data
+  unmarshal({
+    "passwordAuth": {
+      "identityFields": [
+        "username"
+      ]
+    }
+  }, collection)
+
+  return app.save(collection)
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("_pb_users_auth_")
+
+  // update collection data
+  unmarshal({
+    "passwordAuth": {
+      "identityFields": [
+        "email"
+      ]
+    }
+  }, collection)
+
+  return app.save(collection)
+})
+```
+
+### `pb_migrations/1783536915_updated_users.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = app.findCollectionByNameOrId("_pb_users_auth_")
+
+  // add field
+  collection.fields.addAt(9, new Field({
+    "help": "",
+    "hidden": false,
+    "id": "bool2063623452",
+    "name": "status",
+    "presentable": false,
+    "required": true,
+    "system": false,
+    "type": "bool"
+  }))
+
+  // add field
+  collection.fields.addAt(10, new Field({
+    "help": "",
+    "hidden": false,
+    "id": "select1466534506",
+    "maxSelect": 0,
+    "name": "role",
+    "presentable": false,
+    "required": true,
+    "system": false,
+    "type": "select",
+    "values": [
+      "admin",
+      "umum",
+      "rambut"
+    ]
+  }))
+
+  return app.save(collection)
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("_pb_users_auth_")
+
+  // remove field
+  collection.fields.removeById("bool2063623452")
+
+  // remove field
+  collection.fields.removeById("select1466534506")
+
+  return app.save(collection)
+})
+```
+
+### `pb_migrations/1783537068_updated_users.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = app.findCollectionByNameOrId("_pb_users_auth_")
+
+  // update collection data
+  unmarshal({
+    "createRule": "@request.auth.role = \"admin\"",
+    "deleteRule": null,
+    "updateRule": "id = @request.auth.id || (@request.auth.role = \"admin\" && role != \"admin\")"
+  }, collection)
+
+  return app.save(collection)
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("_pb_users_auth_")
+
+  // update collection data
+  unmarshal({
+    "createRule": "",
+    "deleteRule": "id = @request.auth.id",
+    "updateRule": "id = @request.auth.id"
+  }, collection)
+
+  return app.save(collection)
+})
+```
+
+### `pb_migrations/1783665808_updated_users.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = app.findCollectionByNameOrId("_pb_users_auth_")
+
+  // update collection data
+  unmarshal({
+    "listRule": "@request.auth.role = \"admin\"",
+    "viewRule": "@request.auth.role = \"admin\""
+  }, collection)
+
+  return app.save(collection)
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("_pb_users_auth_")
+
+  // update collection data
+  unmarshal({
+    "listRule": "id = @request.auth.id",
+    "viewRule": "id = @request.auth.id"
+  }, collection)
+
+  return app.save(collection)
+})
+```
+
+### `pb_migrations/1783666034_updated_users.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = app.findCollectionByNameOrId("_pb_users_auth_")
+
+  // update field
+  collection.fields.addAt(9, new Field({
+    "help": "",
+    "hidden": false,
+    "id": "bool2063623452",
+    "name": "status",
+    "presentable": false,
+    "required": false,
+    "system": false,
+    "type": "bool"
+  }))
+
+  return app.save(collection)
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("_pb_users_auth_")
+
+  // update field
+  collection.fields.addAt(9, new Field({
+    "help": "",
+    "hidden": false,
+    "id": "bool2063623452",
+    "name": "status",
+    "presentable": false,
+    "required": true,
+    "system": false,
+    "type": "bool"
+  }))
+
+  return app.save(collection)
+})
+```
+
+### `pb_migrations/1783667448_updated_users.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = app.findCollectionByNameOrId("_pb_users_auth_")
+
+  // update collection data
+  unmarshal({
+    "indexes": [
+      "CREATE UNIQUE INDEX `idx_tokenKey__pb_users_auth_` ON `users` (`tokenKey`)",
+      "CREATE UNIQUE INDEX `idx_1ssykfas8r` ON `users` (`username`)",
+      "CREATE UNIQUE INDEX `idx_email__pb_users_auth_` ON `users` (`email`) WHERE `email` != ''"
+    ]
+  }, collection)
+
+  return app.save(collection)
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("_pb_users_auth_")
+
+  // update collection data
+  unmarshal({
+    "indexes": [
+      "CREATE UNIQUE INDEX `idx_tokenKey__pb_users_auth_` ON `users` (`tokenKey`)",
+      "CREATE UNIQUE INDEX `idx_email__pb_users_auth_` ON `users` (`email`) WHERE `email` != ''",
+      "CREATE UNIQUE INDEX `idx_1ssykfas8r` ON `users` (`username`)"
+    ]
+  }, collection)
+
+  return app.save(collection)
+})
+```
+
+### `pb_migrations/1783667560_updated_users.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = app.findCollectionByNameOrId("_pb_users_auth_")
+
+  // update collection data
+  unmarshal({
+    "manageRule": "@request.auth.role = \"admin\""
+  }, collection)
+
+  return app.save(collection)
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("_pb_users_auth_")
+
+  // update collection data
+  unmarshal({
+    "manageRule": null
+  }, collection)
+
+  return app.save(collection)
+})
+```
+
+### `pb_migrations/1783672037_created_master.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = new Collection({
+    "createRule": null,
+    "deleteRule": null,
+    "fields": [
+      {
+        "autogeneratePattern": "[a-z0-9]{15}",
+        "help": "",
+        "hidden": false,
+        "id": "text3208210256",
+        "max": 15,
+        "min": 15,
+        "name": "id",
+        "pattern": "^[a-z0-9]+$",
+        "presentable": false,
+        "primaryKey": true,
+        "required": true,
+        "system": true,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "",
+        "hidden": false,
+        "id": "text3542548584",
+        "max": 0,
+        "min": 0,
+        "name": "id_pps",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": true,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "",
+        "hidden": false,
+        "id": "text1574888597",
+        "max": 0,
+        "min": 0,
+        "name": "nomor_daftar",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "",
+        "hidden": false,
+        "id": "text3674533311",
+        "max": 0,
+        "min": 0,
+        "name": "tanggal_daftar",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "",
+        "hidden": false,
+        "id": "text1498331679",
+        "max": 0,
+        "min": 0,
+        "name": "nama",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "",
+        "hidden": false,
+        "id": "text1290853119",
+        "max": 0,
+        "min": 0,
+        "name": "nama_akte",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "",
+        "hidden": false,
+        "id": "text3854290296",
+        "max": 0,
+        "min": 0,
+        "name": "desa",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "",
+        "hidden": false,
+        "id": "text3203324448",
+        "max": 0,
+        "min": 0,
+        "name": "kecamatan",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "",
+        "hidden": false,
+        "id": "text4169664980",
+        "max": 0,
+        "min": 0,
+        "name": "kabupaten",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "",
+        "hidden": false,
+        "id": "text162433649",
+        "max": 0,
+        "min": 0,
+        "name": "provinsi",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "",
+        "hidden": false,
+        "id": "text3545716486",
+        "max": 0,
+        "min": 0,
+        "name": "nik",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "",
+        "hidden": false,
+        "id": "text498079811",
+        "max": 0,
+        "min": 0,
+        "name": "kk",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "",
+        "hidden": false,
+        "id": "text329501161",
+        "max": 0,
+        "min": 0,
+        "name": "nisn",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "",
+        "hidden": false,
+        "id": "text2166928224",
+        "max": 0,
+        "min": 0,
+        "name": "nik_ayah",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "",
+        "hidden": false,
+        "id": "text441857864",
+        "max": 0,
+        "min": 0,
+        "name": "nama_ayah",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "",
+        "hidden": false,
+        "id": "text607163333",
+        "max": 0,
+        "min": 0,
+        "name": "nik_ibu",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "",
+        "hidden": false,
+        "id": "text1047923461",
+        "max": 0,
+        "min": 0,
+        "name": "nama_ibu",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "",
+        "hidden": false,
+        "id": "text616957744",
+        "max": 0,
+        "min": 0,
+        "name": "nik_wali",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "",
+        "hidden": false,
+        "id": "text3216540440",
+        "max": 0,
+        "min": 0,
+        "name": "nama_wali",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "",
+        "hidden": false,
+        "id": "text860823174",
+        "max": 0,
+        "min": 0,
+        "name": "kontak_wali",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "",
+        "hidden": false,
+        "id": "text843440590",
+        "max": 0,
+        "min": 0,
+        "name": "status_domisili",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "",
+        "hidden": false,
+        "id": "text2946450966",
+        "max": 0,
+        "min": 0,
+        "name": "domisili",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "",
+        "hidden": false,
+        "id": "text3491757652",
+        "max": 0,
+        "min": 0,
+        "name": "kelas",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "",
+        "hidden": false,
+        "id": "text2734044594",
+        "max": 0,
+        "min": 0,
+        "name": "tingkatan",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "",
+        "hidden": false,
+        "id": "text1846358408",
+        "max": 0,
+        "min": 0,
+        "name": "noabsen",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "",
+        "hidden": false,
+        "id": "text4129616492",
+        "max": 0,
+        "min": 0,
+        "name": "ruang_kelas",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "",
+        "hidden": false,
+        "id": "text3474827856",
+        "max": 0,
+        "min": 0,
+        "name": "alasan_update_status",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "",
+        "hidden": false,
+        "id": "text3792476895",
+        "max": 0,
+        "min": 0,
+        "name": "keterangan_update_domisi",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "hidden": false,
+        "id": "autodate2990389176",
+        "name": "created",
+        "onCreate": true,
+        "onUpdate": false,
+        "presentable": false,
+        "system": false,
+        "type": "autodate"
+      },
+      {
+        "hidden": false,
+        "id": "autodate3332085495",
+        "name": "updated",
+        "onCreate": true,
+        "onUpdate": true,
+        "presentable": false,
+        "system": false,
+        "type": "autodate"
+      }
+    ],
+    "id": "pbc_437968536",
+    "indexes": [],
+    "listRule": null,
+    "name": "master",
+    "system": false,
+    "type": "base",
+    "updateRule": null,
+    "viewRule": null
+  });
+
+  return app.save(collection);
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("pbc_437968536");
+
+  return app.delete(collection);
+})
+```
+
+### `pb_migrations/1783682697_updated_master.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = app.findCollectionByNameOrId("pbc_437968536")
+
+  // update collection data
+  unmarshal({
+    "indexes": [
+      "CREATE UNIQUE INDEX `idx_3y30l4k97e` ON `master` (`id_pps`)"
+    ]
+  }, collection)
+
+  return app.save(collection)
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("pbc_437968536")
+
+  // update collection data
+  unmarshal({
+    "indexes": []
+  }, collection)
+
+  return app.save(collection)
+})
+```
+
+### `pb_migrations/1783683000_updated_master.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = app.findCollectionByNameOrId("pbc_437968536")
+
+  // update collection data
+  unmarshal({
+    "createRule": "@request.auth.id != \"\"",
+    "listRule": "@request.auth.id != \"\"",
+    "updateRule": "@request.auth.id != \"\"",
+    "viewRule": "@request.auth.id != \"\""
+  }, collection)
+
+  // add field
+  collection.fields.addAt(28, new Field({
+    "help": "",
+    "hidden": false,
+    "id": "bool974871581",
+    "name": "status_aktif",
+    "presentable": false,
+    "required": false,
+    "system": false,
+    "type": "bool"
+  }))
+
+  return app.save(collection)
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("pbc_437968536")
+
+  // update collection data
+  unmarshal({
+    "createRule": null,
+    "listRule": null,
+    "updateRule": null,
+    "viewRule": null
+  }, collection)
+
+  // remove field
+  collection.fields.removeById("bool974871581")
+
+  return app.save(collection)
+})
+```
+
+### `pb_migrations/1783857534_created_kalender_hijriyah.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = new Collection({
+    "createRule": null,
+    "deleteRule": null,
+    "fields": [
+      {
+        "autogeneratePattern": "[a-z0-9]{15}",
+        "help": "",
+        "hidden": false,
+        "id": "text3208210256",
+        "max": 15,
+        "min": 15,
+        "name": "id",
+        "pattern": "^[a-z0-9]+$",
+        "presentable": false,
+        "primaryKey": true,
+        "required": true,
+        "system": true,
+        "type": "text"
+      },
+      {
+        "help": "Tanggal Masehi (misal: 2026-07-12)",
+        "hidden": false,
+        "id": "date3717177400",
+        "max": "",
+        "min": "",
+        "name": "tanggal_masehi",
+        "presentable": false,
+        "required": true,
+        "system": false,
+        "type": "date"
+      },
+      {
+        "help": "Angka hari Hijriyah (misal: 27)",
+        "hidden": false,
+        "id": "number3784378944",
+        "max": 30,
+        "min": 1,
+        "name": "tanggal_hijri",
+        "onlyInt": false,
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "number"
+      },
+      {
+        "help": "Angka bulan Hijriyah (1 = Muharram)",
+        "hidden": false,
+        "id": "number3931004798",
+        "max": 12,
+        "min": 1,
+        "name": "bulan_hijri_angka",
+        "onlyInt": false,
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "number"
+      },
+      {
+        "help": "Nama bulan resmi Sidogiri",
+        "hidden": false,
+        "id": "select3715588412",
+        "maxSelect": 0,
+        "name": "bulan_hijri_nama",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "select",
+        "values": [
+          "Muharram",
+          "Safar",
+          "Rabi'ul Awal",
+          "Rabi'ul Akhir",
+          "Jumadil Ula",
+          "Jumadil Akhir",
+          "Rajab",
+          "Sya'ban",
+          "Ramadhan",
+          "Syawwal",
+          "Dzulqa'dah",
+          "Dzulhijjah"
+        ]
+      },
+      {
+        "help": "Contoh: 1448",
+        "hidden": false,
+        "id": "number3175663226",
+        "max": null,
+        "min": 1400,
+        "name": "tahun_hijri",
+        "onlyInt": false,
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "number"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "Format rapi (misal: \"27 Muharram 1448 H\")",
+        "hidden": false,
+        "id": "text2439357691",
+        "max": 0,
+        "min": 0,
+        "name": "string_hijri",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": true,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "hidden": false,
+        "id": "autodate2990389176",
+        "name": "created",
+        "onCreate": true,
+        "onUpdate": false,
+        "presentable": false,
+        "system": false,
+        "type": "autodate"
+      },
+      {
+        "hidden": false,
+        "id": "autodate3332085495",
+        "name": "updated",
+        "onCreate": true,
+        "onUpdate": true,
+        "presentable": false,
+        "system": false,
+        "type": "autodate"
+      }
+    ],
+    "id": "pbc_3197742717",
+    "indexes": [
+      "CREATE UNIQUE INDEX `idx_0y21v4hhv3` ON `kalender_hijriyah` (`tanggal_masehi`)"
+    ],
+    "listRule": null,
+    "name": "kalender_hijriyah",
+    "system": false,
+    "type": "base",
+    "updateRule": null,
+    "viewRule": null
+  });
+
+  return app.save(collection);
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("pbc_3197742717");
+
+  return app.delete(collection);
+})
+```
+
+### `pb_migrations/1783859891_updated_kalender_hijriyah.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = app.findCollectionByNameOrId("pbc_3197742717")
+
+  // update collection data
+  unmarshal({
+    "createRule": "@request.auth.role = \"admin\"",
+    "deleteRule": "@request.auth.role = \"admin\"",
+    "listRule": "@request.auth.id != \"\"",
+    "updateRule": "@request.auth.role = \"admin\"",
+    "viewRule": "@request.auth.id != \"\""
+  }, collection)
+
+  return app.save(collection)
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("pbc_3197742717")
+
+  // update collection data
+  unmarshal({
+    "createRule": null,
+    "deleteRule": null,
+    "listRule": null,
+    "updateRule": null,
+    "viewRule": null
+  }, collection)
+
+  return app.save(collection)
+})
+```
+
+### `pb_migrations/1783862143_updated_kalender_hijriyah.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = app.findCollectionByNameOrId("pbc_3197742717")
+
+  // update collection data
+  unmarshal({
+    "listRule": null,
+    "viewRule": null
+  }, collection)
+
+  return app.save(collection)
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("pbc_3197742717")
+
+  // update collection data
+  unmarshal({
+    "listRule": "@request.auth.id != \"\"",
+    "viewRule": "@request.auth.id != \"\""
+  }, collection)
+
+  return app.save(collection)
+})
+```
+
+### `pb_migrations/1783862171_updated_kalender_hijriyah.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = app.findCollectionByNameOrId("pbc_3197742717")
+
+  // update collection data
+  unmarshal({
+    "listRule": "@request.auth.id != \"\"",
+    "viewRule": "@request.auth.id != \"\""
+  }, collection)
+
+  return app.save(collection)
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("pbc_3197742717")
+
+  // update collection data
+  unmarshal({
+    "listRule": null,
+    "viewRule": null
+  }, collection)
+
+  return app.save(collection)
+})
+```
+
+### `pb_migrations/1783910484_created_periode_rambut.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = new Collection({
+    "createRule": null,
+    "deleteRule": null,
+    "fields": [
+      {
+        "autogeneratePattern": "[a-z0-9]{15}",
+        "help": "",
+        "hidden": false,
+        "id": "text3208210256",
+        "max": 15,
+        "min": 15,
+        "name": "id",
+        "pattern": "^[a-z0-9]+$",
+        "presentable": false,
+        "primaryKey": true,
+        "required": true,
+        "system": true,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "Contoh: \"Setoran Muharram 1448 H\"",
+        "hidden": false,
+        "id": "text3326359873",
+        "max": 0,
+        "min": 0,
+        "name": "nama_periode",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": true,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "help": "Angka bulan Hijriyah (1–12)",
+        "hidden": false,
+        "id": "number2492255373",
+        "max": 12,
+        "min": 1,
+        "name": "bulan_hijriyah_angka",
+        "onlyInt": false,
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "number"
+      },
+      {
+        "help": "Tahun Hijriyah (misal: 1448)",
+        "hidden": false,
+        "id": "number657419536",
+        "max": null,
+        "min": 1400,
+        "name": "tahun_hijriyah",
+        "onlyInt": false,
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "number"
+      },
+      {
+        "help": "Tanggal awal periode setoran Masehi",
+        "hidden": false,
+        "id": "date1457279031",
+        "max": "",
+        "min": "",
+        "name": "tanggal_mulai",
+        "presentable": false,
+        "required": true,
+        "system": false,
+        "type": "date"
+      },
+      {
+        "help": "Batas akhir periode setoran Masehi",
+        "hidden": false,
+        "id": "date1490641408",
+        "max": "",
+        "min": "",
+        "name": "tanggal_selesai",
+        "presentable": false,
+        "required": true,
+        "system": false,
+        "type": "date"
+      },
+      {
+        "help": "Menandakan periode yang sedang berjalan",
+        "hidden": false,
+        "id": "select2601736822",
+        "maxSelect": 0,
+        "name": "status_periode",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "select",
+        "values": [
+          "draft",
+          "aktif",
+          "selesai"
+        ]
+      },
+      {
+        "hidden": false,
+        "id": "autodate2990389176",
+        "name": "created",
+        "onCreate": true,
+        "onUpdate": false,
+        "presentable": false,
+        "system": false,
+        "type": "autodate"
+      },
+      {
+        "hidden": false,
+        "id": "autodate3332085495",
+        "name": "updated",
+        "onCreate": true,
+        "onUpdate": true,
+        "presentable": false,
+        "system": false,
+        "type": "autodate"
+      }
+    ],
+    "id": "pbc_3849921387",
+    "indexes": [],
+    "listRule": null,
+    "name": "periode_rambut",
+    "system": false,
+    "type": "base",
+    "updateRule": null,
+    "viewRule": null
+  });
+
+  return app.save(collection);
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("pbc_3849921387");
+
+  return app.delete(collection);
+})
+```
+
+### `pb_migrations/1783910693_created_pengurus_santri.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = new Collection({
+    "createRule": null,
+    "deleteRule": null,
+    "fields": [
+      {
+        "autogeneratePattern": "[a-z0-9]{15}",
+        "help": "",
+        "hidden": false,
+        "id": "text3208210256",
+        "max": 15,
+        "min": 15,
+        "name": "id",
+        "pattern": "^[a-z0-9]+$",
+        "presentable": false,
+        "primaryKey": true,
+        "required": true,
+        "system": true,
+        "type": "text"
+      },
+      {
+        "cascadeDelete": false,
+        "collectionId": "pbc_437968536",
+        "help": "Relasi ke data induk santri",
+        "hidden": false,
+        "id": "relation960496133",
+        "maxSelect": 0,
+        "minSelect": 0,
+        "name": "santri",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "relation"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "Identifier id_pps untuk pencarian cepat",
+        "hidden": false,
+        "id": "text3542548584",
+        "max": 0,
+        "min": 0,
+        "name": "id_pps",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": true,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "Contoh: \"Operator Daerah L\", \"Wakepma J\"",
+        "hidden": false,
+        "id": "text2491314772",
+        "max": 0,
+        "min": 0,
+        "name": "jabatan",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "help": "Status aktifnya masa jabatan pengurus",
+        "hidden": false,
+        "id": "bool974871581",
+        "name": "status_aktif",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "bool"
+      },
+      {
+        "hidden": false,
+        "id": "autodate2990389176",
+        "name": "created",
+        "onCreate": true,
+        "onUpdate": false,
+        "presentable": false,
+        "system": false,
+        "type": "autodate"
+      },
+      {
+        "hidden": false,
+        "id": "autodate3332085495",
+        "name": "updated",
+        "onCreate": true,
+        "onUpdate": true,
+        "presentable": false,
+        "system": false,
+        "type": "autodate"
+      }
+    ],
+    "id": "pbc_2808023025",
+    "indexes": [
+      "CREATE INDEX `idx_ebgw61epiy` ON `pengurus_santri` (`id_pps`)"
+    ],
+    "listRule": null,
+    "name": "pengurus_santri",
+    "system": false,
+    "type": "base",
+    "updateRule": null,
+    "viewRule": null
+  });
+
+  return app.save(collection);
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("pbc_2808023025");
+
+  return app.delete(collection);
+})
+```
+
+### `pb_migrations/1783910924_created_wajib_setor_rambut.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = new Collection({
+    "createRule": null,
+    "deleteRule": null,
+    "fields": [
+      {
+        "autogeneratePattern": "[a-z0-9]{15}",
+        "help": "",
+        "hidden": false,
+        "id": "text3208210256",
+        "max": 15,
+        "min": 15,
+        "name": "id",
+        "pattern": "^[a-z0-9]+$",
+        "presentable": false,
+        "primaryKey": true,
+        "required": true,
+        "system": true,
+        "type": "text"
+      },
+      {
+        "cascadeDelete": false,
+        "collectionId": "pbc_3849921387",
+        "help": "Periode setoran terkait",
+        "hidden": false,
+        "id": "relation2479042035",
+        "maxSelect": 0,
+        "minSelect": 0,
+        "name": "periode",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "relation"
+      },
+      {
+        "cascadeDelete": false,
+        "collectionId": "pbc_437968536",
+        "help": "Relasi ke data induk santri",
+        "hidden": false,
+        "id": "relation960496133",
+        "maxSelect": 0,
+        "minSelect": 0,
+        "name": "santri",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "relation"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "Kunci utama pencarian barcode/scan",
+        "hidden": false,
+        "id": "text3542548584",
+        "max": 0,
+        "min": 0,
+        "name": "id_pps",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": true,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "help": "Alasan santri masuk daftar wajib",
+        "hidden": false,
+        "id": "select3762096249",
+        "maxSelect": 0,
+        "name": "kategori_wajib",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "select",
+        "values": [
+          "aliyah",
+          "kuliah_syariah",
+          "pengurus_petugas"
+        ]
+      },
+      {
+        "help": "Status real-time pada periode berjalan",
+        "hidden": false,
+        "id": "select2355403831",
+        "maxSelect": 0,
+        "name": "status_setor",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "select",
+        "values": [
+          "belum",
+          "sudah",
+          "dispensasi"
+        ]
+      },
+      {
+        "help": "Waktu saat santri berhasil setor",
+        "hidden": false,
+        "id": "date3754309857",
+        "max": "",
+        "min": "",
+        "name": "tanggal_setor",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "date"
+      },
+      {
+        "hidden": false,
+        "id": "autodate2990389176",
+        "name": "created",
+        "onCreate": true,
+        "onUpdate": false,
+        "presentable": false,
+        "system": false,
+        "type": "autodate"
+      },
+      {
+        "hidden": false,
+        "id": "autodate3332085495",
+        "name": "updated",
+        "onCreate": true,
+        "onUpdate": true,
+        "presentable": false,
+        "system": false,
+        "type": "autodate"
+      }
+    ],
+    "id": "pbc_998513226",
+    "indexes": [
+      "CREATE INDEX `idx_f61dxbrmky` ON `wajib_setor_rambut` (`id_pps`)"
+    ],
+    "listRule": null,
+    "name": "wajib_setor_rambut",
+    "system": false,
+    "type": "base",
+    "updateRule": null,
+    "viewRule": null
+  });
+
+  return app.save(collection);
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("pbc_998513226");
+
+  return app.delete(collection);
+})
+```
+
+### `pb_migrations/1783911194_created_riwayat_setor_rambut.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = new Collection({
+    "createRule": null,
+    "deleteRule": null,
+    "fields": [
+      {
+        "autogeneratePattern": "[a-z0-9]{15}",
+        "help": "",
+        "hidden": false,
+        "id": "text3208210256",
+        "max": 15,
+        "min": 15,
+        "name": "id",
+        "pattern": "^[a-z0-9]+$",
+        "presentable": false,
+        "primaryKey": true,
+        "required": true,
+        "system": true,
+        "type": "text"
+      },
+      {
+        "cascadeDelete": false,
+        "collectionId": "pbc_998513226",
+        "help": "Relasi ke baris wajib setor terkait",
+        "hidden": false,
+        "id": "relation3636458572",
+        "maxSelect": 0,
+        "minSelect": 0,
+        "name": "wajib_setor",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "relation"
+      },
+      {
+        "cascadeDelete": false,
+        "collectionId": "pbc_437968536",
+        "help": "Relasi ke data santri",
+        "hidden": false,
+        "id": "relation960496133",
+        "maxSelect": 0,
+        "minSelect": 0,
+        "name": "santri",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "relation"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "Identifier id_pps santri",
+        "hidden": false,
+        "id": "text3542548584",
+        "max": 0,
+        "min": 0,
+        "name": "id_pps",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": true,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "cascadeDelete": false,
+        "collectionId": "pbc_3849921387",
+        "help": "Periode setoran terkait",
+        "hidden": false,
+        "id": "relation2479042035",
+        "maxSelect": 0,
+        "minSelect": 0,
+        "name": "periode",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "relation"
+      },
+      {
+        "help": "Waktu eksekusi Masehi",
+        "hidden": false,
+        "id": "date3754309857",
+        "max": "",
+        "min": "",
+        "name": "tanggal_setor",
+        "presentable": false,
+        "required": true,
+        "system": false,
+        "type": "date"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "Format teks Waktu Istiwa' (misal: \"14:15:30 WIS\")",
+        "hidden": false,
+        "id": "text4183405481",
+        "max": 0,
+        "min": 0,
+        "name": "waktu_wis",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": true,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "cascadeDelete": false,
+        "collectionId": "_pb_users_auth_",
+        "help": "Operator/User yang mengeksekusi",
+        "hidden": false,
+        "id": "relation1079936433",
+        "maxSelect": 0,
+        "minSelect": 0,
+        "name": "petugas_eksekutor",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "relation"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "Catatan opsional",
+        "hidden": false,
+        "id": "text3997586853",
+        "max": 0,
+        "min": 0,
+        "name": "catatan",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "hidden": false,
+        "id": "autodate2990389176",
+        "name": "created",
+        "onCreate": true,
+        "onUpdate": false,
+        "presentable": false,
+        "system": false,
+        "type": "autodate"
+      },
+      {
+        "hidden": false,
+        "id": "autodate3332085495",
+        "name": "updated",
+        "onCreate": true,
+        "onUpdate": true,
+        "presentable": false,
+        "system": false,
+        "type": "autodate"
+      }
+    ],
+    "id": "pbc_446653980",
+    "indexes": [
+      "CREATE INDEX `idx_r3vt97h1oj` ON `riwayat_setor_rambut` (`id_pps`)"
+    ],
+    "listRule": null,
+    "name": "riwayat_setor_rambut",
+    "system": false,
+    "type": "base",
+    "updateRule": null,
+    "viewRule": null
+  });
+
+  return app.save(collection);
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("pbc_446653980");
+
+  return app.delete(collection);
+})
+```
+
+### `pb_migrations/1783911318_updated_periode_rambut.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = app.findCollectionByNameOrId("pbc_3849921387")
+
+  // update collection data
+  unmarshal({
+    "listRule": "@request.auth.id != \"\" && (@request.auth.role = 'admin' || @request.auth.role = 'rambut')"
+  }, collection)
+
+  return app.save(collection)
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("pbc_3849921387")
+
+  // update collection data
+  unmarshal({
+    "listRule": null
+  }, collection)
+
+  return app.save(collection)
+})
+```
+
+### `pb_migrations/1783911500_updated_periode_rambut.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = app.findCollectionByNameOrId("pbc_3849921387")
+
+  // update collection data
+  unmarshal({
+    "createRule": "@request.auth.id != \"\" && @request.auth.role = \"admin\"",
+    "deleteRule": "@request.auth.id != \"\" && @request.auth.role = \"admin\"",
+    "listRule": "@request.auth.id != \"\"",
+    "updateRule": "@request.auth.id != \"\" && @request.auth.role = \"admin\"",
+    "viewRule": "@request.auth.id != \"\""
+  }, collection)
+
+  return app.save(collection)
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("pbc_3849921387")
+
+  // update collection data
+  unmarshal({
+    "createRule": null,
+    "deleteRule": null,
+    "listRule": "@request.auth.id != \"\" && (@request.auth.role = 'admin' || @request.auth.role = 'rambut')",
+    "updateRule": null,
+    "viewRule": null
+  }, collection)
+
+  return app.save(collection)
+})
+```
+
+### `pb_migrations/1783911699_updated_pengurus_santri.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = app.findCollectionByNameOrId("pbc_2808023025")
+
+  // update collection data
+  unmarshal({
+    "createRule": "@request.auth.id != \"\" && @request.auth.role = \"admin\"",
+    "deleteRule": "@request.auth.id != \"\" && @request.auth.role = \"admin\"",
+    "listRule": "@request.auth.id != \"\" && (@request.auth.role = \"admin\" || @request.auth.role = \"rambut\")",
+    "updateRule": "@request.auth.id != \"\" && @request.auth.role = \"admin\"",
+    "viewRule": "@request.auth.id != \"\" && (@request.auth.role = \"admin\" || @request.auth.role = \"rambut\")"
+  }, collection)
+
+  return app.save(collection)
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("pbc_2808023025")
+
+  // update collection data
+  unmarshal({
+    "createRule": null,
+    "deleteRule": null,
+    "listRule": null,
+    "updateRule": null,
+    "viewRule": null
+  }, collection)
+
+  return app.save(collection)
+})
+```
+
+### `pb_migrations/1783911778_updated_wajib_setor_rambut.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = app.findCollectionByNameOrId("pbc_998513226")
+
+  // update collection data
+  unmarshal({
+    "createRule": "@request.auth.id != \"\" && @request.auth.role = \"admin\"",
+    "deleteRule": "@request.auth.id != \"\" && @request.auth.role = \"admin\"",
+    "listRule": "@request.auth.id != \"\"",
+    "updateRule": "@request.auth.id != \"\" && (@request.auth.role = \"admin\" || @request.auth.role = \"rambut\")",
+    "viewRule": "@request.auth.id != \"\""
+  }, collection)
+
+  return app.save(collection)
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("pbc_998513226")
+
+  // update collection data
+  unmarshal({
+    "createRule": null,
+    "deleteRule": null,
+    "listRule": null,
+    "updateRule": null,
+    "viewRule": null
+  }, collection)
+
+  return app.save(collection)
+})
+```
+
+### `pb_migrations/1783911830_updated_riwayat_setor_rambut.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = app.findCollectionByNameOrId("pbc_446653980")
+
+  // update collection data
+  unmarshal({
+    "createRule": "@request.auth.id != \"\" && (@request.auth.role = \"admin\" || @request.auth.role = \"rambut\")",
+    "deleteRule": "@request.auth.id != \"\" && @request.auth.role = \"admin\"",
+    "listRule": "@request.auth.id != \"\"",
+    "updateRule": "@request.auth.id != \"\" && @request.auth.role = \"admin\"",
+    "viewRule": "@request.auth.id != \"\""
+  }, collection)
+
+  return app.save(collection)
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("pbc_446653980")
+
+  // update collection data
+  unmarshal({
+    "createRule": null,
+    "deleteRule": null,
+    "listRule": null,
+    "updateRule": null,
+    "viewRule": null
+  }, collection)
+
+  return app.save(collection)
+})
+```
+
+### `pb_migrations/1783911884_updated_kalender_hijriyah.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = app.findCollectionByNameOrId("pbc_3197742717")
+
+  // update collection data
+  unmarshal({
+    "createRule": "@request.auth.id != \"\" && @request.auth.role = \"admin\"",
+    "deleteRule": "@request.auth.id != \"\" && @request.auth.role = \"admin\"",
+    "updateRule": "@request.auth.id != \"\" && @request.auth.role = \"admin\""
+  }, collection)
+
+  return app.save(collection)
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("pbc_3197742717")
+
+  // update collection data
+  unmarshal({
+    "createRule": "@request.auth.role = \"admin\"",
+    "deleteRule": "@request.auth.role = \"admin\"",
+    "updateRule": "@request.auth.role = \"admin\""
+  }, collection)
+
+  return app.save(collection)
+})
+```
+
+### `pb_migrations/1783912032_updated_master.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = app.findCollectionByNameOrId("pbc_437968536")
+
+  // update collection data
+  unmarshal({
+    "createRule": "@request.auth.id != \"\" && @request.auth.role != \"umum\"",
+    "updateRule": "@request.auth.id != \"\" && @request.auth.role != \"umum\""
+  }, collection)
+
+  return app.save(collection)
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("pbc_437968536")
+
+  // update collection data
+  unmarshal({
+    "createRule": "@request.auth.id != \"\"",
+    "updateRule": "@request.auth.id != \"\""
+  }, collection)
+
+  return app.save(collection)
+})
+```
+
+### `pb_migrations/1784370885_updated_users.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = app.findCollectionByNameOrId("_pb_users_auth_")
+
+  // update collection data
+  unmarshal({
+    "listRule": "id = @request.auth.id || @request.auth.id = \"\"",
+    "viewRule": "id = @request.auth.id || @request.auth.id = \"\""
+  }, collection)
+
+  return app.save(collection)
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("_pb_users_auth_")
+
+  // update collection data
+  unmarshal({
+    "listRule": "@request.auth.role = \"admin\"",
+    "viewRule": "@request.auth.role = \"admin\""
+  }, collection)
+
+  return app.save(collection)
+})
+```
+
+### `pb_migrations/1784894570_updated_users.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = app.findCollectionByNameOrId("_pb_users_auth_")
+
+  // update collection data
+  unmarshal({
+    "listRule": "id = @request.auth.id || @request.auth.id = \"\" || @request.auth.role = \"admin\"",
+    "viewRule": "id = @request.auth.id || @request.auth.id = \"\" || @request.auth.role = \"admin\""
+  }, collection)
+
+  return app.save(collection)
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("_pb_users_auth_")
+
+  // update collection data
+  unmarshal({
+    "listRule": "id = @request.auth.id || @request.auth.id = \"\"",
+    "viewRule": "id = @request.auth.id || @request.auth.id = \"\""
+  }, collection)
+
+  return app.save(collection)
+})
+```
+
+### `pb_migrations/1784895397_updated_periode_rambut.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = app.findCollectionByNameOrId("pbc_3849921387")
+
+  // update collection data
+  unmarshal({
+    "deleteRule": "@request.auth.id != \"\" && @request.auth.role = \"admin\" || @request.auth.role = \"rambut\""
+  }, collection)
+
+  return app.save(collection)
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("pbc_3849921387")
+
+  // update collection data
+  unmarshal({
+    "deleteRule": "@request.auth.id != \"\" && @request.auth.role = \"admin\""
+  }, collection)
+
+  return app.save(collection)
+})
+```
+
+### `pb_migrations/1784895410_updated_periode_rambut.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = app.findCollectionByNameOrId("pbc_3849921387")
+
+  // update collection data
+  unmarshal({
+    "deleteRule": "@request.auth.id != \"\" && @request.auth.role = \"admin\""
+  }, collection)
+
+  return app.save(collection)
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("pbc_3849921387")
+
+  // update collection data
+  unmarshal({
+    "deleteRule": "@request.auth.id != \"\" && @request.auth.role = \"admin\" || @request.auth.role = \"rambut\""
+  }, collection)
+
+  return app.save(collection)
+})
+```
+
+### `pb_migrations/1785071687_updated_users.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = app.findCollectionByNameOrId("_pb_users_auth_")
+
+  // update collection data
+  unmarshal({
+    "listRule": "id = @request.auth.id || @request.auth.id = \"\" || @request.auth.id != \"\"",
+    "viewRule": "id = @request.auth.id || @request.auth.id = \"\" || @request.auth.id != \"\""
+  }, collection)
+
+  return app.save(collection)
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("_pb_users_auth_")
+
+  // update collection data
+  unmarshal({
+    "listRule": "id = @request.auth.id || @request.auth.id = \"\" || @request.auth.role = \"admin\"",
+    "viewRule": "id = @request.auth.id || @request.auth.id = \"\" || @request.auth.role = \"admin\""
+  }, collection)
+
+  return app.save(collection)
+})
+```
+
+### `pb_migrations/1785499676_updated_users.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = app.findCollectionByNameOrId("_pb_users_auth_")
+
+  // update field
+  collection.fields.addAt(10, new Field({
+    "help": "",
+    "hidden": false,
+    "id": "select1466534506",
+    "maxSelect": 0,
+    "name": "role",
+    "presentable": false,
+    "required": true,
+    "system": false,
+    "type": "select",
+    "values": [
+      "admin",
+      "umum",
+      "rambut",
+      "admin_rambut"
+    ]
+  }))
+
+  return app.save(collection)
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("_pb_users_auth_")
+
+  // update field
+  collection.fields.addAt(10, new Field({
+    "help": "",
+    "hidden": false,
+    "id": "select1466534506",
+    "maxSelect": 0,
+    "name": "role",
+    "presentable": false,
+    "required": true,
+    "system": false,
+    "type": "select",
+    "values": [
+      "admin",
+      "umum",
+      "rambut"
+    ]
+  }))
+
+  return app.save(collection)
+})
+```
+
+### `pb_migrations/1785501896_updated_users.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = app.findCollectionByNameOrId("_pb_users_auth_")
+
+  // update collection data
+  unmarshal({
+    "createRule": "@request.auth.role = \"admin\" || (@request.auth.role = \"admin_rambut\" && @request.body.role = \"rambut\")",
+    "listRule": "@request.auth.role = \"admin\" || \n(@request.auth.role = \"admin_rambut\" && (role = \"rambut\" || id = @request.auth.id)) || \n(@request.auth.id != \"\" && id = @request.auth.id) || \n(@request.auth.id = \"\" && (@request.query.filter ~ \"username\" || @request.query.filter ~ \"email\"))",
+    "updateRule": "@request.auth.role = \"admin\" || (@request.auth.role = \"admin_rambut\" && role = \"rambut\") || id = @request.auth.id",
+    "viewRule": "@request.auth.role = \"admin\" || (@request.auth.role = \"admin_rambut\" && (role = \"rambut\" || id = @request.auth.id)) || id = @request.auth.id"
+  }, collection)
+
+  return app.save(collection)
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("_pb_users_auth_")
+
+  // update collection data
+  unmarshal({
+    "createRule": "@request.auth.role = \"admin\"",
+    "listRule": "id = @request.auth.id || @request.auth.id = \"\" || @request.auth.id != \"\"",
+    "updateRule": "id = @request.auth.id || (@request.auth.role = \"admin\" && role != \"admin\")",
+    "viewRule": "id = @request.auth.id || @request.auth.id = \"\" || @request.auth.id != \"\""
+  }, collection)
+
+  return app.save(collection)
+})
+```
+
+### `pb_migrations/1785502314_updated_master.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = app.findCollectionByNameOrId("pbc_437968536")
+
+  // update collection data
+  unmarshal({
+    "createRule": "@request.auth.role ~ \"admin\"",
+    "updateRule": "@request.auth.role ~ \"admin\""
+  }, collection)
+
+  return app.save(collection)
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("pbc_437968536")
+
+  // update collection data
+  unmarshal({
+    "createRule": "@request.auth.id != \"\" && @request.auth.role != \"umum\"",
+    "updateRule": "@request.auth.id != \"\" && @request.auth.role != \"umum\""
+  }, collection)
+
+  return app.save(collection)
+})
+```
+
+### `pb_migrations/1786175838_updated_master.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = app.findCollectionByNameOrId("pbc_437968536")
+
+  // add field
+  collection.fields.addAt(29, new Field({
+    "help": "",
+    "hidden": false,
+    "id": "file3940301797",
+    "maxSelect": 0,
+    "maxSize": 0,
+    "mimeTypes": [
+      "image/jpeg",
+      "image/png",
+      "image/webp"
+    ],
+    "name": "foto",
+    "presentable": false,
+    "protected": false,
+    "required": false,
+    "system": false,
+    "thumbs": null,
+    "type": "file"
+  }))
+
+  // add field
+  collection.fields.addAt(30, new Field({
+    "autogeneratePattern": "",
+    "help": "Menyimpan riwayat folder asal (misal: \"1447-1448\") sebagai acuan pengecekan inkremental",
+    "hidden": false,
+    "id": "text1284448965",
+    "max": 0,
+    "min": 0,
+    "name": "foto_subfolder",
+    "pattern": "",
+    "presentable": false,
+    "primaryKey": false,
+    "required": false,
+    "system": false,
+    "type": "text"
+  }))
+
+  return app.save(collection)
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("pbc_437968536")
+
+  // remove field
+  collection.fields.removeById("file3940301797")
+
+  // remove field
+  collection.fields.removeById("text1284448965")
+
+  return app.save(collection)
+})
+```
+
+### `pb_migrations/1786260809_created_personil_tibkam.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = new Collection({
+    "createRule": null,
+    "deleteRule": null,
+    "fields": [
+      {
+        "autogeneratePattern": "[a-z0-9]{15}",
+        "help": "",
+        "hidden": false,
+        "id": "text3208210256",
+        "max": 15,
+        "min": 15,
+        "name": "id",
+        "pattern": "^[a-z0-9]+$",
+        "presentable": false,
+        "primaryKey": true,
+        "required": true,
+        "system": true,
+        "type": "text"
+      },
+      {
+        "cascadeDelete": false,
+        "collectionId": "pbc_437968536",
+        "help": "Relasi ke record santri di collection master",
+        "hidden": false,
+        "id": "relation960496133",
+        "maxSelect": 0,
+        "minSelect": 0,
+        "name": "santri",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "relation"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "Simpan ID PPS untuk pencarian cepat",
+        "hidden": false,
+        "id": "text3542548584",
+        "max": 0,
+        "min": 0,
+        "name": "id_pps",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": true,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "Periode masa tugas",
+        "hidden": false,
+        "id": "text4272673977",
+        "max": 0,
+        "min": 0,
+        "name": "periode_hijri",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "Nama/posisi jabatan Tibkam",
+        "hidden": false,
+        "id": "text865601970",
+        "max": 0,
+        "min": 0,
+        "name": "jabatan_tibkam",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "help": "Status keaktifan personil",
+        "hidden": false,
+        "id": "bool974871581",
+        "name": "status_aktif",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "bool"
+      },
+      {
+        "hidden": false,
+        "id": "autodate2990389176",
+        "name": "created",
+        "onCreate": true,
+        "onUpdate": false,
+        "presentable": false,
+        "system": false,
+        "type": "autodate"
+      },
+      {
+        "hidden": false,
+        "id": "autodate3332085495",
+        "name": "updated",
+        "onCreate": true,
+        "onUpdate": true,
+        "presentable": false,
+        "system": false,
+        "type": "autodate"
+      }
+    ],
+    "id": "pbc_235078815",
+    "indexes": [
+      "CREATE UNIQUE INDEX `idx_wuctt0kxpk` ON `personil_tibkam` (`id_pps`)"
+    ],
+    "listRule": null,
+    "name": "personil_tibkam",
+    "system": false,
+    "type": "base",
+    "updateRule": null,
+    "viewRule": null
+  });
+
+  return app.save(collection);
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("pbc_235078815");
+
+  return app.delete(collection);
+})
+```
+
+### `pb_migrations/1786262345_updated_personil_tibkam.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = app.findCollectionByNameOrId("pbc_235078815")
+
+  // update collection data
+  unmarshal({
+    "createRule": "@request.auth.role ~ \"admin\"",
+    "deleteRule": "@request.auth.role ~ \"admin\"",
+    "listRule": "@request.auth.role ~ \"admin\"",
+    "updateRule": "@request.auth.role ~ \"admin\"",
+    "viewRule": "@request.auth.role ~ \"admin\""
+  }, collection)
+
+  return app.save(collection)
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("pbc_235078815")
+
+  // update collection data
+  unmarshal({
+    "createRule": null,
+    "deleteRule": null,
+    "listRule": null,
+    "updateRule": null,
+    "viewRule": null
+  }, collection)
+
+  return app.save(collection)
+})
+```
+
+### `pb_migrations/1786262380_updated_riwayat_setor_rambut.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = app.findCollectionByNameOrId("pbc_446653980")
+
+  // update collection data
+  unmarshal({
+    "createRule": "@request.auth.id != \"\" && (@request.auth.role ~ \"admin\" || @request.auth.role = \"rambut\")",
+    "deleteRule": "@request.auth.id != \"\" && @request.auth.role ~ \"admin\"",
+    "updateRule": "@request.auth.id != \"\" && @request.auth.role ~ \"admin\""
+  }, collection)
+
+  return app.save(collection)
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("pbc_446653980")
+
+  // update collection data
+  unmarshal({
+    "createRule": "@request.auth.id != \"\" && (@request.auth.role = \"admin\" || @request.auth.role = \"rambut\")",
+    "deleteRule": "@request.auth.id != \"\" && @request.auth.role = \"admin\"",
+    "updateRule": "@request.auth.id != \"\" && @request.auth.role = \"admin\""
+  }, collection)
+
+  return app.save(collection)
+})
+```
+
+### `pb_migrations/1786262403_updated_wajib_setor_rambut.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = app.findCollectionByNameOrId("pbc_998513226")
+
+  // update collection data
+  unmarshal({
+    "createRule": "@request.auth.id != \"\" && @request.auth.role ~ \"admin\"",
+    "deleteRule": "@request.auth.id != \"\" && @request.auth.role ~ \"admin\"",
+    "updateRule": "@request.auth.id != \"\" && (@request.auth.role ~ \"admin\" || @request.auth.role = \"rambut\")"
+  }, collection)
+
+  return app.save(collection)
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("pbc_998513226")
+
+  // update collection data
+  unmarshal({
+    "createRule": "@request.auth.id != \"\" && @request.auth.role = \"admin\"",
+    "deleteRule": "@request.auth.id != \"\" && @request.auth.role = \"admin\"",
+    "updateRule": "@request.auth.id != \"\" && (@request.auth.role = \"admin\" || @request.auth.role = \"rambut\")"
+  }, collection)
+
+  return app.save(collection)
+})
+```
+
+### `pb_migrations/1786262428_updated_periode_rambut.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = app.findCollectionByNameOrId("pbc_3849921387")
+
+  // update collection data
+  unmarshal({
+    "createRule": "@request.auth.id != \"\" && @request.auth.role ~ \"admin\"",
+    "deleteRule": "@request.auth.id != \"\" && @request.auth.role ~ \"admin\"",
+    "updateRule": "@request.auth.id != \"\" && @request.auth.role ~ \"admin\""
+  }, collection)
+
+  return app.save(collection)
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("pbc_3849921387")
+
+  // update collection data
+  unmarshal({
+    "createRule": "@request.auth.id != \"\" && @request.auth.role = \"admin\"",
+    "deleteRule": "@request.auth.id != \"\" && @request.auth.role = \"admin\"",
+    "updateRule": "@request.auth.id != \"\" && @request.auth.role = \"admin\""
+  }, collection)
+
+  return app.save(collection)
+})
+```
+
+### `pb_migrations/1786262458_updated_pengurus_santri.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = app.findCollectionByNameOrId("pbc_2808023025")
+
+  // update collection data
+  unmarshal({
+    "createRule": "@request.auth.id != \"\" && @request.auth.role ~ \"admin\"",
+    "deleteRule": "@request.auth.id != \"\" && @request.auth.role ~ \"admin\"",
+    "listRule": "@request.auth.id != \"\" && (@request.auth.role ~ \"admin\" || @request.auth.role = \"rambut\")",
+    "updateRule": "@request.auth.id != \"\" && @request.auth.role ~ \"admin\"",
+    "viewRule": "@request.auth.id != \"\" && (@request.auth.role ~ \"admin\" || @request.auth.role = \"rambut\")"
+  }, collection)
+
+  return app.save(collection)
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("pbc_2808023025")
+
+  // update collection data
+  unmarshal({
+    "createRule": "@request.auth.id != \"\" && @request.auth.role = \"admin\"",
+    "deleteRule": "@request.auth.id != \"\" && @request.auth.role = \"admin\"",
+    "listRule": "@request.auth.id != \"\" && (@request.auth.role = \"admin\" || @request.auth.role = \"rambut\")",
+    "updateRule": "@request.auth.id != \"\" && @request.auth.role = \"admin\"",
+    "viewRule": "@request.auth.id != \"\" && (@request.auth.role = \"admin\" || @request.auth.role = \"rambut\")"
+  }, collection)
+
+  return app.save(collection)
+})
+```
+
+### `pb_migrations/1786262483_updated_kalender_hijriyah.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = app.findCollectionByNameOrId("pbc_3197742717")
+
+  // update collection data
+  unmarshal({
+    "createRule": "@request.auth.id != \"\" && @request.auth.role ~ \"admin\"",
+    "deleteRule": "@request.auth.id != \"\" && @request.auth.role ~ \"admin\"",
+    "updateRule": "@request.auth.id != \"\" && @request.auth.role ~ \"admin\""
+  }, collection)
+
+  return app.save(collection)
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("pbc_3197742717")
+
+  // update collection data
+  unmarshal({
+    "createRule": "@request.auth.id != \"\" && @request.auth.role = \"admin\"",
+    "deleteRule": "@request.auth.id != \"\" && @request.auth.role = \"admin\"",
+    "updateRule": "@request.auth.id != \"\" && @request.auth.role = \"admin\""
+  }, collection)
+
+  return app.save(collection)
+})
+```
+
+### `pb_migrations/1786262503_updated_users.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = app.findCollectionByNameOrId("_pb_users_auth_")
+
+  // update collection data
+  unmarshal({
+    "manageRule": "@request.auth.role ~ \"admin\""
+  }, collection)
+
+  return app.save(collection)
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("_pb_users_auth_")
+
+  // update collection data
+  unmarshal({
+    "manageRule": "@request.auth.role = \"admin\""
+  }, collection)
+
+  return app.save(collection)
+})
+```
+
+### `pb_migrations/1791545489_updated_users.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = app.findCollectionByNameOrId("_pb_users_auth_")
+
+  // update field
+  collection.fields.addAt(10, new Field({
+    "help": "",
+    "hidden": false,
+    "id": "select1466534506",
+    "maxSelect": 0,
+    "name": "role",
+    "presentable": false,
+    "required": true,
+    "system": false,
+    "type": "select",
+    "values": [
+      "admin",
+      "umum",
+      "rambut",
+      "admin_rambut",
+      "admin_humas",
+      "humas"
+    ]
+  }))
+
+  return app.save(collection)
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("_pb_users_auth_")
+
+  // update field
+  collection.fields.addAt(10, new Field({
+    "help": "",
+    "hidden": false,
+    "id": "select1466534506",
+    "maxSelect": 0,
+    "name": "role",
+    "presentable": false,
+    "required": true,
+    "system": false,
+    "type": "select",
+    "values": [
+      "admin",
+      "umum",
+      "rambut",
+      "admin_rambut"
+    ]
+  }))
+
+  return app.save(collection)
+})
+```
+
+### `pb_migrations/1791546122_created_perizinan_santri.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = new Collection({
+    "createRule": null,
+    "deleteRule": null,
+    "fields": [
+      {
+        "autogeneratePattern": "[a-z0-9]{15}",
+        "help": "",
+        "hidden": false,
+        "id": "text3208210256",
+        "max": 15,
+        "min": 15,
+        "name": "id",
+        "pattern": "^[a-z0-9]+$",
+        "presentable": false,
+        "primaryKey": true,
+        "required": true,
+        "system": true,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "ID PPS santri untuk lookup cepat barcode",
+        "hidden": false,
+        "id": "text3542548584",
+        "max": 0,
+        "min": 0,
+        "name": "id_pps",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": true,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "cascadeDelete": false,
+        "collectionId": "pbc_437968536",
+        "help": "Relasi ke biodata lengkap santri",
+        "hidden": false,
+        "id": "relation960496133",
+        "maxSelect": 0,
+        "minSelect": 0,
+        "name": "santri",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "relation"
+      },
+      {
+        "help": "Keperluan keluar pondok",
+        "hidden": false,
+        "id": "select1649519836",
+        "maxSelect": 0,
+        "name": "keperluan",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "select",
+        "values": [
+          "ngempit",
+          "klinik",
+          "toko_bangunan",
+          "atm_bank",
+          "tugas",
+          "lainnya"
+        ]
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "Detail toko / tujuan spesifik",
+        "hidden": false,
+        "id": "text2413303337",
+        "max": 0,
+        "min": 0,
+        "name": "keterangan",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "Teks tanggal Hijri (contoh: 27 Rabi'ul Awal 1448 H)",
+        "hidden": false,
+        "id": "text3784378944",
+        "max": 0,
+        "min": 0,
+        "name": "tanggal_hijri",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": true,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "Jam keluar (contoh: 03:45:12 WIS)",
+        "hidden": false,
+        "id": "text576220399",
+        "max": 0,
+        "min": 0,
+        "name": "waktu_keluar_wis",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "Jam kembali (contoh: 05:10:00 WIS)",
+        "hidden": false,
+        "id": "text2654116162",
+        "max": 0,
+        "min": 0,
+        "name": "waktu_kembali_wis",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "help": "Status izin santri",
+        "hidden": false,
+        "id": "select2063623452",
+        "maxSelect": 0,
+        "name": "status",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "select",
+        "values": [
+          "keluar",
+          "kembali"
+        ]
+      },
+      {
+        "cascadeDelete": false,
+        "collectionId": "_pb_users_auth_",
+        "help": "Akun operator saat keluar",
+        "hidden": false,
+        "id": "relation3717647716",
+        "maxSelect": 0,
+        "minSelect": 0,
+        "name": "petugas_keluar",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "relation"
+      },
+      {
+        "cascadeDelete": false,
+        "collectionId": "_pb_users_auth_",
+        "help": "Akun operator saat kembali",
+        "hidden": false,
+        "id": "relation2290187444",
+        "maxSelect": 0,
+        "minSelect": 0,
+        "name": "petugas_kembali",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "relation"
+      },
+      {
+        "help": "Format YYYY-MM-DD untuk sorting & filter query",
+        "hidden": false,
+        "id": "date3717177400",
+        "max": "",
+        "min": "",
+        "name": "tanggal_masehi",
+        "presentable": false,
+        "required": true,
+        "system": false,
+        "type": "date"
+      },
+      {
+        "hidden": false,
+        "id": "autodate2990389176",
+        "name": "created",
+        "onCreate": true,
+        "onUpdate": false,
+        "presentable": false,
+        "system": false,
+        "type": "autodate"
+      },
+      {
+        "hidden": false,
+        "id": "autodate3332085495",
+        "name": "updated",
+        "onCreate": true,
+        "onUpdate": true,
+        "presentable": false,
+        "system": false,
+        "type": "autodate"
+      }
+    ],
+    "id": "pbc_666956418",
+    "indexes": [
+      "CREATE INDEX `idx_he9mzhz1ur` ON `perizinan_santri` (\n  `id_pps`,\n  `tanggal_masehi`\n)"
+    ],
+    "listRule": null,
+    "name": "perizinan_santri",
+    "system": false,
+    "type": "base",
+    "updateRule": null,
+    "viewRule": null
+  });
+
+  return app.save(collection);
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("pbc_666956418");
+
+  return app.delete(collection);
+})
+```
+
+### `pb_migrations/1791548258_updated_perizinan_santri.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = app.findCollectionByNameOrId("pbc_666956418")
+
+  // update collection data
+  unmarshal({
+    "createRule": "@request.auth.id != \"\" && (@request.auth.role = \"admin\" || @request.auth.role = \"admin_humas\" || @request.auth.role = \"humas\")",
+    "deleteRule": "@request.auth.id != \"\" && (@request.auth.role = \"admin\" || @request.auth.role = \"admin_humas\")",
+    "listRule": "@request.auth.id != \"\" && (@request.auth.role = \"admin\" || @request.auth.role = \"admin_humas\" || @request.auth.role = \"humas\")",
+    "updateRule": "@request.auth.id != \"\" && (@request.auth.role = \"admin\" || @request.auth.role = \"admin_humas\" || @request.auth.role = \"humas\")",
+    "viewRule": "@request.auth.id != \"\" && (@request.auth.role = \"admin\" || @request.auth.role = \"admin_humas\" || @request.auth.role = \"humas\")"
+  }, collection)
+
+  return app.save(collection)
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("pbc_666956418")
+
+  // update collection data
+  unmarshal({
+    "createRule": null,
+    "deleteRule": null,
+    "listRule": null,
+    "updateRule": null,
+    "viewRule": null
+  }, collection)
+
+  return app.save(collection)
+})
+```
+
+### `pb_migrations/1791553116_updated_perizinan_santri.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = app.findCollectionByNameOrId("pbc_666956418")
+
+  // update collection data
+  unmarshal({
+    "indexes": [
+      "CREATE INDEX `idx_he9mzhz1ur` ON `perizinan_santri` (\n  `id_pps`,\n  `tanggal_masehi`,\n  `status`,\n  `created`\n)"
+    ]
+  }, collection)
+
+  return app.save(collection)
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("pbc_666956418")
+
+  // update collection data
+  unmarshal({
+    "indexes": [
+      "CREATE INDEX `idx_he9mzhz1ur` ON `perizinan_santri` (\n  `id_pps`,\n  `tanggal_masehi`\n)"
+    ]
+  }, collection)
+
+  return app.save(collection)
+})
+```
+
 ### `postcss.config.js`
 ```javascript
 export default {
@@ -204,6 +3090,324 @@ export default {
     '@tailwindcss/postcss': {},
     autoprefixer: {},
   },
+}
+```
+
+### `scripts/generate.js`
+```javascript
+// @ts-check
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const OUTPUT_DIR = 'contexts';
+const TREE_OUTPUT_PATH = path.join(OUTPUT_DIR, 'directory_tree.txt');
+const CACHE_FILE = path.join(OUTPUT_DIR, '.cache.json');
+const TYPES_OUTPUT_PATH = path.join('src', 'types', 'pocketbase-types.ts');
+
+const IGNORED_DIRS = new Set([
+  'node_modules', '.git', '.vscode', 'build', 'dist', '.next', 'coverage',
+  'target', 'gen', 'icons', 'pb_data', 'pb_public', OUTPUT_DIR,
+]);
+const IGNORED_FILES = new Set([
+  'package-lock.json', 'cargo.lock', 'yarn.lock', 'pnpm-lock.yaml',
+  '.env', '.ds_store', 'context.txt', '.cache.json',
+  'directory-tree.txt', 'directory_tree.txt',
+]);
+const VALID_EXT = new Set(['.js', '.jsx', '.ts', '.tsx', '.css', '.scss', '.json', '.html', '.rs', '.toml']);
+/** @type {Readonly<Record<string, string>>} */
+const LANG_MAP = {
+  '.ts': 'typescript', '.tsx': 'tsx', '.js': 'javascript', '.jsx': 'jsx',
+  '.css': 'css', '.scss': 'scss', '.json': 'json', '.html': 'html', '.rs': 'rust', '.toml': 'toml',
+};
+
+/**
+ * @typedef {{ name: string; type: string; required?: boolean; hidden?: boolean; maxSelect?: number; values?: string[] }} PbField
+ * @typedef {{ id: string; name: string; type: string; fields?: PbField[] }} PbCollection
+ * @typedef {{ fullPath: string; relPath: string; mtime: number }} FileEntry
+ */
+
+/** @param {string} name @returns {boolean} */
+function isIgnoredFileName(name) {
+  const lower = name.toLowerCase();
+  return IGNORED_FILES.has(lower) || (lower.startsWith('.env.') && lower !== '.env.example');
+}
+
+/** @param {string} relPath @returns {boolean} */
+function isIgnoredPath(relPath) {
+  const parts = relPath.replace(/\\/g, '/').split('/');
+  const last = parts[parts.length - 1] ?? '';
+  if (parts.some((p) => p === '.env' || p.startsWith('.env.'))) return last !== '.env.example';
+  return parts.slice(0, -1).some((p) => IGNORED_DIRS.has(p));
+}
+
+/** @param {string} filePath @returns {{ lines: number; bytes: number }} */
+function fileStats(filePath) {
+  const content = fs.readFileSync(filePath, 'utf8');
+  return { lines: content.split(/\r?\n/).length, bytes: Buffer.byteLength(content, 'utf8') };
+}
+
+/** @param {string} dir @param {string} [prefix] @returns {string} */
+function buildTree(dir, prefix = '') {
+  const entries = fs.readdirSync(dir, { withFileTypes: true })
+    .filter((d) => (d.isDirectory() ? !IGNORED_DIRS.has(d.name) : !isIgnoredFileName(d.name)))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  return entries.map((entry, idx) => {
+    const isLast = idx === entries.length - 1;
+    const line = `${prefix}${isLast ? '└── ' : '├── '}${entry.name}\n`;
+    return entry.isDirectory()
+      ? line + buildTree(path.join(dir, entry.name), `${prefix}${isLast ? '    ' : '│   '}`)
+      : line;
+  }).join('');
+}
+
+export function runGenerateTree() {
+  fs.mkdirSync(OUTPUT_DIR, { recursive: true });
+  const rootDir = process.cwd();
+  fs.writeFileSync(TREE_OUTPUT_PATH, `Project: tibkam1745\nRoot: ${rootDir}\n\n${buildTree(rootDir)}`, 'utf8');
+  const s = fileStats(TREE_OUTPUT_PATH);
+  console.log(`[tree] ${TREE_OUTPUT_PATH} (${s.lines} lines, ${s.bytes} bytes)`);
+}
+
+/** @param {string} content @returns {string} */
+function compressCode(content) {
+  return content.replace(/\r\n/g, '\n')
+    .replace(/\/\/\s*[-=*#]{3,}\s*$/gm, '')
+    .replace(/\/\*\s*[-=*#]{3,}\s*\*\/$/gm, '')
+    .split('\n').map((line) => line.trimEnd()).join('\n')
+    .replace(/\n{3,}/g, '\n\n').trim();
+}
+
+/** @param {string} relPath @returns {string} */
+function determineGroup(relPath) {
+  const norm = relPath.replace(/\\/g, '/');
+  if (norm.startsWith('src-tauri/')) return 'tauri';
+  if (norm.startsWith('src/features/')) {
+    const part = norm.split('/')[2];
+    if (part) return `feature-${part}`;
+  }
+  return 'core';
+}
+
+/** @param {string} rootDir @param {string} dir @param {FileEntry[]} [list] @returns {FileEntry[]} */
+function walkSourceFiles(rootDir, dir, list = []) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const fullPath = path.join(dir, entry.name);
+    const relPath = path.relative(rootDir, fullPath).replace(/\\/g, '/');
+    if (entry.isDirectory()) {
+      if (!IGNORED_DIRS.has(entry.name)) walkSourceFiles(rootDir, fullPath, list);
+      continue;
+    }
+    if (isIgnoredPath(relPath) || isIgnoredFileName(entry.name)) continue;
+    if (!VALID_EXT.has(path.extname(entry.name).toLowerCase())) continue;
+    list.push({ fullPath, relPath, mtime: fs.statSync(fullPath).mtimeMs });
+  }
+  return list;
+}
+
+/** @param {unknown} raw @returns {Record<string, { mtime: number }>} */
+function parseCache(raw) {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return {};
+  /** @type {Record<string, { mtime: number }>} */
+  const out = {};
+  for (const [k, v] of Object.entries(raw)) {
+    if (typeof v === 'object' && v !== null && 'mtime' in v && typeof v.mtime === 'number') {
+      out[k] = { mtime: v.mtime };
+    }
+  }
+  return out;
+}
+
+/** @param {string | null} [targetGroupFilter] */
+export function runIncrementalContext(targetGroupFilter = null) {
+  fs.mkdirSync(OUTPUT_DIR, { recursive: true });
+  const rootDir = process.cwd();
+  const allFiles = walkSourceFiles(rootDir, rootDir);
+  /** @type {Record<string, { mtime: number }>} */
+  let cache = {};
+  if (fs.existsSync(CACHE_FILE)) {
+    try { cache = parseCache(JSON.parse(fs.readFileSync(CACHE_FILE, 'utf8'))); } catch { cache = {}; }
+  }
+
+  /** @type {Map<string, FileEntry[]>} */
+  const groups = new Map();
+  /** @type {Set<string>} */
+  const dirty = new Set();
+  /** @type {Set<string>} */
+  const current = new Set();
+  for (const entry of allFiles) {
+    current.add(entry.relPath);
+    const key = determineGroup(entry.relPath);
+    const list = groups.get(key) ?? [];
+    list.push(entry);
+    groups.set(key, list);
+    if (!cache[entry.relPath] || cache[entry.relPath].mtime !== entry.mtime) dirty.add(key);
+  }
+  for (const cached of Object.keys(cache)) {
+    if (!current.has(cached)) {
+      dirty.add(determineGroup(cached));
+      delete cache[cached];
+    }
+  }
+  const toProcess = targetGroupFilter ? [targetGroupFilter] : Array.from(dirty);
+  if (toProcess.length === 0) return;
+
+  let updated = 0;
+  for (const key of toProcess) {
+    const entries = (groups.get(key) ?? []).sort((a, b) => a.relPath.localeCompare(b.relPath));
+    const outPath = path.join(OUTPUT_DIR, `${key}.txt`);
+    if (entries.length === 0) { if (fs.existsSync(outPath)) fs.unlinkSync(outPath); continue; }
+    const manifest = [];
+    const blocks = [];
+    for (const entry of entries) {
+      const lang = LANG_MAP[path.extname(entry.fullPath).toLowerCase()] ?? '';
+      try {
+        const clean = compressCode(fs.readFileSync(entry.fullPath, 'utf8'));
+        manifest.push(`- \`${entry.relPath}\``);
+        blocks.push(`### \`${entry.relPath}\`\n\`\`\`${lang}\n${clean}\n\`\`\``);
+        cache[entry.relPath] = { mtime: entry.mtime };
+      } catch (err) {
+        manifest.push(`- \`${entry.relPath}\` (Error)`);
+        blocks.push(`### \`${entry.relPath}\`\n> [Error: ${err instanceof Error ? err.message : String(err)}]`);
+      }
+    }
+    const header = `# CONTEXT: ${key.toUpperCase()}\n\n## Included Files:\n${manifest.join('\n')}\n\n---\n\n`;
+    fs.writeFileSync(outPath, header + blocks.join('\n\n'), 'utf8');
+    const s = fileStats(outPath);
+    console.log(`[context] ${outPath} (${s.lines} lines, ${s.bytes} bytes)`);
+    updated++;
+  }
+  fs.writeFileSync(CACHE_FILE, JSON.stringify(cache, null, 2), 'utf8');
+  console.log(`[context] updated ${updated} group(s)`);
+}
+
+/** @param {string} name @returns {string} */
+const toPascal = (name) => name.split(/[^a-zA-Z0-9]+/).filter(Boolean)
+  .map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join('');
+
+/** @param {string} val @returns {string} */
+const toEnumKey = (val) => {
+  const c = val.replace(/[^a-zA-Z0-9_]+/g, '_').replace(/^_+|_+$/g, '');
+  return !c ? 'Empty' : /^[0-9]/.test(c) ? `_${c}` : c;
+};
+
+/** @type {Readonly<Record<string, string>>} */
+const SIMPLE_TYPES = {
+  text: 'string', email: 'string', url: 'string', password: 'string',
+  editor: 'HTMLString', number: 'number', bool: 'boolean',
+  date: 'IsoDateString', autodate: 'IsoAutoDateString', geoPoint: 'GeoPoint', json: 'unknown',
+};
+
+/** @param {PbField} field @param {string} enumName @returns {{ tsType: string; enumBlock: string | null }} */
+function mapFieldType(field, enumName) {
+  const single = (field.maxSelect ?? 1) === 1;
+  if (field.type in SIMPLE_TYPES) return { tsType: SIMPLE_TYPES[field.type] ?? 'unknown', enumBlock: null };
+  if (field.type === 'relation') return { tsType: single ? 'RecordIdString' : 'RecordIdString[]', enumBlock: null };
+  if (field.type === 'file') return { tsType: single ? 'FileNameString' : 'FileNameString[]', enumBlock: null };
+  if (field.type === 'select') {
+    const vals = Array.isArray(field.values) ? field.values : [];
+    if (vals.length === 0) return { tsType: single ? 'string' : 'string[]', enumBlock: null };
+    const members = vals.map((v) => `\t${JSON.stringify(toEnumKey(v))}: ${JSON.stringify(v)},`).join('\n');
+    const enumBlock = `export const ${enumName} = {\n${members}\n} as const\nexport type ${enumName} = typeof ${enumName}[keyof typeof ${enumName}]`;
+    return { tsType: single ? enumName : `${enumName}[]`, enumBlock };
+  }
+  return { tsType: 'unknown', enumBlock: null };
+}
+
+/**
+ * Pure schema-to-TypeScript generator emitting strict, zero-any types.
+ * @param {PbCollection[]} collections
+ * @returns {string}
+ */
+export function generateTypesFromCollections(collections) {
+  const sorted = [...collections].sort((a, b) => a.name.localeCompare(b.name));
+  const collConst = sorted.map((c) => `\t${toPascal(c.name)}: ${JSON.stringify(c.name)},`).join('\n');
+  /** @type {string[]} */ const enums = [];
+  /** @type {string[]} */ const records = [];
+  /** @type {string[]} */ const responses = [];
+  /** @type {string[]} */ const recMap = [];
+  /** @type {string[]} */ const resMap = [];
+
+  for (const col of sorted) {
+    const pascal = toPascal(col.name);
+    const fields = [...(col.fields ?? [])].filter((f) => !f.hidden).sort((a, b) => a.name.localeCompare(b.name));
+    const lines = fields.map((f) => {
+      const { tsType, enumBlock } = mapFieldType(f, `${pascal}${toPascal(f.name)}Options`);
+      if (enumBlock) enums.push(enumBlock);
+      const opt = f.required || f.type === 'autodate' || f.name === 'id' ? '' : '?';
+      return `\t${f.name}${opt}: ${tsType}`;
+    });
+    records.push(`export type ${pascal}Record = {\n${lines.join('\n')}\n}`);
+    const sys = col.type === 'auth' ? 'AuthSystemFields<Texpand>' : 'BaseSystemFields<Texpand>';
+    responses.push(`export type ${pascal}Response<Texpand = unknown> = Required<${pascal}Record> & ${sys}`);
+    recMap.push(`\t${col.name}: ${pascal}Record`);
+    resMap.push(`\t${col.name}: ${pascal}Response`);
+  }
+
+  return [
+    '/**\n* This file was generated by scripts/generate.js\n*/',
+    "import type PocketBase from 'pocketbase'\nimport type { RecordService } from 'pocketbase'",
+    `export const Collections = {\n${collConst}\n} as const\nexport type Collections = typeof Collections[keyof typeof Collections]`,
+    [
+      'export type IsoDateString = string',
+      'export type IsoAutoDateString = string & { readonly autodate: unique symbol }',
+      'export type RecordIdString = string',
+      'export type FileNameString = string & { readonly filename: unique symbol }',
+      'export type HTMLString = string',
+      'export type GeoPoint = { lon: number; lat: number }',
+    ].join('\n'),
+    'export type BaseSystemFields<T = unknown> = {\n\tid: RecordIdString\n\tcollectionId: string\n\tcollectionName: Collections\n\texpand?: T\n}',
+    'export type AuthSystemFields<T = unknown> = {\n\temail: string\n\temailVisibility: boolean\n\tusername: string\n\tverified: boolean\n} & BaseSystemFields<T>',
+    enums.join('\n\n'), records.join('\n\n'), responses.join('\n\n'),
+    `export type CollectionRecords = {\n${recMap.join('\n')}\n}`,
+    `export type CollectionResponses = {\n${resMap.join('\n')}\n}`,
+    'export type TypedPocketBase = {\n\tcollection<T extends keyof CollectionResponses>(idOrName: T): RecordService<CollectionResponses[T]>\n} & PocketBase',
+  ].filter(Boolean).join('\n\n') + '\n';
+}
+
+export async function runGenerateTypes() {
+  const { PB_URL, PB_EMAIL, PB_PASSWORD } = process.env;
+  if (!PB_URL || !PB_EMAIL || !PB_PASSWORD) throw new Error('Missing required env vars: PB_URL, PB_EMAIL, PB_PASSWORD.');
+  const baseUrl = PB_URL.replace(/\/+$/, '');
+  const authRes = await fetch(`${baseUrl}/api/collections/_superusers/auth-with-password`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identity: PB_EMAIL, password: PB_PASSWORD }), signal: AbortSignal.timeout(15000),
+  });
+  if (!authRes.ok) throw new Error(`PocketBase auth failed with HTTP ${authRes.status}.`);
+  /** @type {unknown} */ const authJson = await authRes.json();
+  const token = typeof authJson === 'object' && authJson !== null && 'token' in authJson && typeof authJson.token === 'string'
+    ? authJson.token : '';
+  if (!token) throw new Error('PocketBase auth response did not include a valid token.');
+
+  const colRes = await fetch(`${baseUrl}/api/collections?perPage=500&page=1`, {
+    headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(15000),
+  });
+  if (!colRes.ok) throw new Error(`Failed to fetch collections (HTTP ${colRes.status}).`);
+  /** @type {unknown} */ const colJson = await colRes.json();
+  const items = typeof colJson === 'object' && colJson !== null && 'items' in colJson && Array.isArray(colJson.items)
+    ? /** @type {PbCollection[]} */ (colJson.items) : [];
+  fs.mkdirSync(path.dirname(TYPES_OUTPUT_PATH), { recursive: true });
+  fs.writeFileSync(TYPES_OUTPUT_PATH, generateTypesFromCollections(items), 'utf8');
+  const s = fileStats(TYPES_OUTPUT_PATH);
+  console.log(`[types] ${TYPES_OUTPUT_PATH} (${s.lines} lines, ${s.bytes} bytes)`);
+}
+
+async function main() {
+  const mode = process.argv[2] ?? '';
+  if (mode === 'tree') { runGenerateTree(); return; }
+  if (mode === 'context') { runIncrementalContext(); return; }
+  if (mode === 'types') { await runGenerateTypes(); return; }
+  if (mode === 'local') { runGenerateTree(); runIncrementalContext(); return; }
+  if (mode === 'all') { runGenerateTree(); runIncrementalContext(); await runGenerateTypes(); return; }
+  console.error('Usage: node scripts/generate.js <tree|context|types|local|all>');
+  process.exitCode = 1;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  main().catch((err) => {
+    console.error(`[generate] ${err instanceof Error ? err.message : String(err)}`);
+    process.exit(1);
+  });
 }
 ```
 
@@ -2065,7 +5269,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
 ```tsx
 // src/context/ToastContext.tsx
 import React, { createContext, useContext, useState, ReactNode } from "react";
-import NotificationToast, { ToastMessage, ToastType } from "@/components/shared/NotificationToast";
+import NotificationToast, { ToastMessage } from "@/components/shared/NotificationToast";
 
 interface ToastContextType {
   showToast: (toast: ToastMessage) => void;
@@ -3493,7 +6697,6 @@ export const executePrint = async (
 ### `src/utils/userHelpers.ts`
 ```typescript
 // src/utils/userHelpers.ts
-import type { UsersRoleOptions } from "../types/pocketbase-types";
 
 export const ROLE_OPTIONS = [
   "admin",
@@ -3729,9 +6932,7 @@ import react from '@vitejs/plugin-react';
 import path from 'path';
 
 // @ts-ignore
-import { runIncrementalContext } from './generate-context.js';
-// @ts-ignore
-import { runGenerateTree } from './generate-tree.js';
+import { runIncrementalContext, runGenerateTree } from './scripts/generate.js';
 
 function automationPlugin(): Plugin {
   let contextTimer: NodeJS.Timeout | null = null;
@@ -3753,6 +6954,7 @@ function automationPlugin(): Plugin {
       // Abaikan file internal agar tidak looping
       if (
         normalized.includes('/contexts/') ||
+        normalized.includes('directory_tree.txt') ||
         normalized.includes('directory-tree.txt') ||
         normalized.includes('node_modules') ||
         normalized.endsWith('.cache.json')
@@ -3776,6 +6978,7 @@ function automationPlugin(): Plugin {
         const normalized = filePath.replace(/\\/g, '/');
         if (
           normalized.includes('/contexts/') ||
+          normalized.includes('directory_tree.txt') ||
           normalized.includes('directory-tree.txt') ||
           normalized.includes('node_modules') ||
           normalized.includes('.git')
@@ -3806,7 +7009,7 @@ export default defineConfig(() => {
     build: {
       outDir: isTauri
         ? path.resolve(__dirname, './dist')
-        : path.resolve(__dirname, '../backend/pb_public'),
+        : path.resolve(__dirname, './pb_public'),
       emptyOutDir: true,
       chunkWarningLimit: 1600,
     },
@@ -3815,7 +7018,7 @@ export default defineConfig(() => {
       strictPort: true,
       watch: {
         // Abaikan file output dari watcher Vite agar browser tidak reload
-        ignored: ['**/src-tauri/**', '**/contexts/**', '**/directory-tree.txt'],
+        ignored: ['**/src-tauri/**', '**/contexts/**', '**/directory_tree.txt', '**/directory-tree.txt'],
       },
     },
   };

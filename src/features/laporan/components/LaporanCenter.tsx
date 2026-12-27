@@ -3,7 +3,7 @@ import React from "react";
 import { Navigate, NavLink } from "react-router-dom";
 import { useAuth } from "@/features/auth";
 import type { UsersRoleOptions } from "@/types/pocketbase-types";
-import { Scissors, FileText, type LucideIcon } from "lucide-react";
+import { Scissors, type LucideIcon } from "lucide-react";
 
 interface LaporanModule {
   id: string;

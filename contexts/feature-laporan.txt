@@ -27,7 +27,7 @@ import React from "react";
 import { Navigate, NavLink } from "react-router-dom";
 import { useAuth } from "@/features/auth";
 import type { UsersRoleOptions } from "@/types/pocketbase-types";
-import { Scissors, FileText, type LucideIcon } from "lucide-react";
+import { Scissors, type LucideIcon } from "lucide-react";
 
 interface LaporanModule {
   id: string;
@@ -1570,7 +1570,6 @@ export const buildRiwayatSheet = async (
 import ExcelJS from "exceljs";
 import {
   COLOR_PRIMARY,
-  COLOR_SECONDARY,
   COLOR_ZEBRA_FILL,
   THIN_BORDER,
   applyA4PrintSetup,

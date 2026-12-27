@@ -1,5 +1,4 @@
 // src/utils/userHelpers.ts
-import type { UsersRoleOptions } from "../types/pocketbase-types";
 
 export const ROLE_OPTIONS = [
   "admin",

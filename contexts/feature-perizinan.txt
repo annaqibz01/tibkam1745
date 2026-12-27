@@ -1622,7 +1622,7 @@ function hitungDurasi(startTimeStr: string): string {
   return sisaMenit > 0 ? `${jam} Jam ${sisaMenit} Menit` : `${jam} Jam`;
 }
 
-export function useRapidScanIzin(isOpen: boolean, onCloseModal?: () => void) {
+export function useRapidScanIzin(isOpen: boolean, _onCloseModal?: () => void) {
   const queryClient = useQueryClient();
 
   const [enableSound, setEnableSound] = useState(() => {
@@ -1921,7 +1921,6 @@ export * from "./hooks/usePerizinanPage";
 ### `src/features/perizinan/pages/Perizinan.tsx`
 ```tsx
 // src/features/perizinan/pages/Perizinan.tsx
-import React from "react";
 import { usePerizinanPage } from "../hooks/usePerizinanPage";
 import { PerizinanHeader } from "../components/PerizinanHeader";
 import { PerizinanStats } from "../components/PerizinanStats";

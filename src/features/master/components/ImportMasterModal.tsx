@@ -1,7 +1,6 @@
 // src/features/master/components/ImportMasterModal.tsx
 import React, { useState, useRef } from "react";
 import { BaseModal } from "@/components/shared/BaseModal";
-import { useToast } from "@/context/ToastContext";
 import * as XLSX from "xlsx";
 import {
   syncExcelToPocketBase,
@@ -34,7 +33,6 @@ export const ImportMasterModal: React.FC<ImportMasterModalProps> = ({
   onClose,
   onSuccess,
 }) => {
-  const { showError } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [parsedRows, setParsedRows] = useState<ExcelSantriRow[]>([]);

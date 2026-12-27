@@ -1,5 +1,4 @@
 // src/features/perizinan/pages/Perizinan.tsx
-import React from "react";
 import { usePerizinanPage } from "../hooks/usePerizinanPage";
 import { PerizinanHeader } from "../components/PerizinanHeader";
 import { PerizinanStats } from "../components/PerizinanStats";

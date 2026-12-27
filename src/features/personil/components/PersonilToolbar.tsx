@@ -1,5 +1,5 @@
 // src/features/personil/components/PersonilToolbar.tsx
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 import { Filter, Building, ShieldCheck } from "lucide-react";
 import { BaseToolbar, GlassDropdown, type DropdownOption } from "@/components/shared";
 

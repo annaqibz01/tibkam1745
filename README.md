@@ -188,8 +188,8 @@ tibkam1745/
 │   └── printer-service/                  # Microservice khusus pencetakan berbasis Go
 │       ├── go.mod                        # File dependensi modul Go
 │       └── main.go                       # Entry point program printer service Go
-├── generate-tree.js                      # Skrip pembuatan otomatis struktur direktori
-├── generate-types.js                     # Skrip ekstraksi tipe otomatis dari skema database
+├── scripts/
+│   └── generate.js                       # Skrip terpadu generator tree, context, dan types
 ├── postcss.config.js                     # Konfigurasi plugin PostCSS
 ├── tailwind.config.js                    # Konfigurasi tema, warna, & breakpoint Tailwind CSS
 ├── tsconfig.json                         # Konfigurasi utama TypeScript untuk frontend
@@ -276,13 +276,17 @@ Build installer desktop:
 | `npm run build` | Build aplikasi React |
 | `npm run preview` | Preview hasil build |
 | `npm run clean` | Menghapus `dist` dan `src-tauri/target` |
-| `npm run typegen` | Generate TypeScript types dari PocketBase |
+| `npm run gen:tree` | Generate struktur direktori ke `contexts/directory_tree.txt` |
+| `npm run gen:context` | Generate context file inkremental ke `contexts/` |
+| `npm run gen:local` | Generate tree dan context lokal (offline) |
+| `npm run gen:types` | Generate TypeScript types dari PocketBase |
+| `npm run gen:all` | Generate tree, context, dan types |
 
-`npm run typegen` memerlukan `.env` dengan `PB_URL`, `PB_EMAIL`, dan `PB_PASSWORD`.
+`npm run gen:types` memerlukan `.env` dengan `PB_URL`, `PB_EMAIL`, dan `PB_PASSWORD`.
 
 Command yang dijalankan:
 
-    node --env-file=.env generate-types.js
+    node --env-file-if-exists=.env scripts/generate.js types
 
 ---
 
@@ -523,13 +527,13 @@ Setiap record berisi:
 
 ### 15.2 Generate Tree
 
-Untuk membuat file `directory-tree.txt`:
+Untuk membuat file `contexts/directory_tree.txt`:
 
-    node generate-tree.js
+    npm run gen:tree
 
 ### 15.3 Generate Type PocketBase
 
-    npm run typegen
+    npm run gen:types
 
 Pastikan `.env` sudah diisi.
 

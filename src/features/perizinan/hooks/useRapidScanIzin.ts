@@ -46,7 +46,7 @@ function hitungDurasi(startTimeStr: string): string {
   return sisaMenit > 0 ? `${jam} Jam ${sisaMenit} Menit` : `${jam} Jam`;
 }
 
-export function useRapidScanIzin(isOpen: boolean, onCloseModal?: () => void) {
+export function useRapidScanIzin(isOpen: boolean, _onCloseModal?: () => void) {
   const queryClient = useQueryClient();
 
   const [enableSound, setEnableSound] = useState(() => {

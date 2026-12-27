@@ -3,9 +3,7 @@ import react from '@vitejs/plugin-react';
 import path from 'path';
 
 // @ts-ignore
-import { runIncrementalContext } from './generate-context.js';
-// @ts-ignore
-import { runGenerateTree } from './generate-tree.js';
+import { runIncrementalContext, runGenerateTree } from './scripts/generate.js';
 
 function automationPlugin(): Plugin {
   let contextTimer: NodeJS.Timeout | null = null;
@@ -27,6 +25,7 @@ function automationPlugin(): Plugin {
       // Abaikan file internal agar tidak looping
       if (
         normalized.includes('/contexts/') ||
+        normalized.includes('directory_tree.txt') ||
         normalized.includes('directory-tree.txt') ||
         normalized.includes('node_modules') ||
         normalized.endsWith('.cache.json')
@@ -50,6 +49,7 @@ function automationPlugin(): Plugin {
         const normalized = filePath.replace(/\\/g, '/');
         if (
           normalized.includes('/contexts/') ||
+          normalized.includes('directory_tree.txt') ||
           normalized.includes('directory-tree.txt') ||
           normalized.includes('node_modules') ||
           normalized.includes('.git')
@@ -89,7 +89,7 @@ export default defineConfig(() => {
       strictPort: true,
       watch: {
         // Abaikan file output dari watcher Vite agar browser tidak reload
-        ignored: ['**/src-tauri/**', '**/contexts/**', '**/directory-tree.txt'],
+        ignored: ['**/src-tauri/**', '**/contexts/**', '**/directory_tree.txt', '**/directory-tree.txt'],
       },
     },
   };

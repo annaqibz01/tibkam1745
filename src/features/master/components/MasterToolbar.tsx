@@ -1,5 +1,5 @@
 // src/features/master/components/MasterToolbar.tsx
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 import { Filter, GraduationCap, BookOpen, Home, Building } from "lucide-react";
 import { BaseToolbar, GlassDropdown, type DropdownOption } from "@/components/shared";
 

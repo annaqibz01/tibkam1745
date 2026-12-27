@@ -1,5 +1,5 @@
 // src/features/personil/components/PersonilPagination.tsx
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 interface PersonilPaginationProps {

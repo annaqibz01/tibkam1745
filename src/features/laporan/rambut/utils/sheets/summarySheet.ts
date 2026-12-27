@@ -2,7 +2,6 @@
 import ExcelJS from "exceljs";
 import {
   COLOR_PRIMARY,
-  COLOR_SECONDARY,
   COLOR_ZEBRA_FILL,
   THIN_BORDER,
   applyA4PrintSetup,

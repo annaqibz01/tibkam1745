@@ -93,7 +93,6 @@ export default function ImportErrorBanner({ message, onClose }: ImportErrorBanne
 // src/features/master/components/ImportMasterModal.tsx
 import React, { useState, useRef } from "react";
 import { BaseModal } from "@/components/shared/BaseModal";
-import { useToast } from "@/context/ToastContext";
 import * as XLSX from "xlsx";
 import {
   syncExcelToPocketBase,
@@ -126,7 +125,6 @@ export const ImportMasterModal: React.FC<ImportMasterModalProps> = ({
   onClose,
   onSuccess,
 }) => {
-  const { showError } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [parsedRows, setParsedRows] = useState<ExcelSantriRow[]>([]);
@@ -406,7 +404,6 @@ export const ImportMasterModal: React.FC<ImportMasterModalProps> = ({
 ### `src/features/master/components/MasterHeader.tsx`
 ```tsx
 // src/features/master/components/MasterHeader.tsx
-import React from "react";
 import { UploadCloud, Database, Image } from "lucide-react";
 import { PageHeader } from "@/components/shared";
 
@@ -845,7 +842,7 @@ export default MasterTable;
 ### `src/features/master/components/MasterToolbar.tsx`
 ```tsx
 // src/features/master/components/MasterToolbar.tsx
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 import { Filter, GraduationCap, BookOpen, Home, Building } from "lucide-react";
 import { BaseToolbar, GlassDropdown, type DropdownOption } from "@/components/shared";
 

@@ -503,7 +503,6 @@ export const PersonilDetailModal: React.FC<PersonilDetailModalProps> = ({
 ### `src/features/personil/components/PersonilHeader.tsx`
 ```tsx
 // src/features/personil/components/PersonilHeader.tsx
-import React from "react";
 import { UploadCloud, ShieldCheck } from "lucide-react";
 import { PageHeader } from "@/components/shared";
 
@@ -546,7 +545,7 @@ export default function PersonilHeader({
 ### `src/features/personil/components/PersonilPagination.tsx`
 ```tsx
 // src/features/personil/components/PersonilPagination.tsx
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 interface PersonilPaginationProps {
@@ -824,7 +823,7 @@ export default PersonilTable;
 ### `src/features/personil/components/PersonilToolbar.tsx`
 ```tsx
 // src/features/personil/components/PersonilToolbar.tsx
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 import { Filter, Building, ShieldCheck } from "lucide-react";
 import { BaseToolbar, GlassDropdown, type DropdownOption } from "@/components/shared";
 

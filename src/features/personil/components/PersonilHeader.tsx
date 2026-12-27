@@ -1,5 +1,4 @@
 // src/features/personil/components/PersonilHeader.tsx
-import React from "react";
 import { UploadCloud, ShieldCheck } from "lucide-react";
 import { PageHeader } from "@/components/shared";
 

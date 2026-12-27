@@ -8,7 +8,12 @@
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rimraf dist src-tauri/target",
-    "typegen": "node --env-file=.env generate-types.js"
+    "gen:tree": "node scripts/generate.js tree",
+    "gen:context": "node scripts/generate.js context",
+    "gen:local": "node scripts/generate.js local",
+    "gen:types": "node --env-file-if-exists=.env scripts/generate.js types",
+    "gen:all": "node --env-file-if-exists=.env scripts/generate.js all",
+    "typegen": "npm run gen:types"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.4.0",

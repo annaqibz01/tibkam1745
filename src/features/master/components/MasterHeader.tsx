@@ -1,5 +1,4 @@
 // src/features/master/components/MasterHeader.tsx
-import React from "react";
 import { UploadCloud, Database, Image } from "lucide-react";
 import { PageHeader } from "@/components/shared";
 

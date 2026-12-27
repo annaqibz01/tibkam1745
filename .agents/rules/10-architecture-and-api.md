@@ -38,6 +38,6 @@ tibkam1745/
 - Runtime `pb_data` is stored under `app_local_data_dir()` inside the Tauri app, not in the install directory `[ENFORCED]`.
 - Structured stdout/stderr logging across Rust and Go sidecars `[TARGET]`.
 - Environment variables:
-  - `.env.example` defines `PB_URL`, `PB_EMAIL`, and `PB_PASSWORD` for `generate-types.js` (`npm run typegen`).
+  - `.env.example` defines `PB_URL`, `PB_EMAIL`, and `PB_PASSWORD` for `scripts/generate.js` (`npm run gen:types`).
   - Frontend runtime uses `import.meta.env.VITE_PB_URL` in `src/lib/pocketbase.ts` with fallback `http://127.0.0.1:8090`.
 - Keep `.env` untracked and never print secret values in logs or tooling output `[ENFORCED]`.

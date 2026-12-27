@@ -6,7 +6,7 @@ SIDECAR_DIR   := sidecars
 SIDECAR_DIRS  := $(wildcard $(SIDECAR_DIR)/*)
 SIDECAR_NAMES := $(notdir $(SIDECAR_DIRS))
 
-.PHONY: help dev tauri sidecars sidecar-printer-service sidecar-photo-processor typegen check build clean sweep clean-rust
+.PHONY: help dev tauri sidecars sidecar-printer-service sidecar-photo-processor gen typegen check build clean sweep clean-rust
 
 # -----------------------------------------------------------------------------
 # MENU BANTUAN LENGKAP & SAFE UNTUK WINDOWS
@@ -20,6 +20,7 @@ help:
 	@echo "  make sidecars               : Build SEMUA sidecar Go secara otomatis"
 	@echo "  make sidecar-printer-service: Build sidecar printer_service.exe"
 	@echo "  make sidecar-photo-processor: Build sidecar photo_processor.exe"
+	@echo "  make gen                    : Generate tree & context lokal ke contexts/"
 	@echo "  make typegen                : Generate TypeScript types dari PocketBase"
 	@echo "  make check                  : Cek error kompilasi Rust (cargo check)"
 	@echo "  make build                  : Build installer production (.exe)"
@@ -50,8 +51,11 @@ sidecar-photo-processor:
 	@echo "✅ Done: $(BIN_DIR)/photo_processor.exe"
 
 # 🧬 POCKETBASE & RUST
+gen:
+	npm run gen:local
+
 typegen:
-	npm run typegen
+	npm run gen:types
 
 check:
 	cd src-tauri && cargo check

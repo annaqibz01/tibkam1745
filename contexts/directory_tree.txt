@@ -1,0 +1,357 @@
+Project: tibkam1745
+Root: D:\project\tibkam1745
+
+├── .agents
+│   └── rules
+│       ├── 00-code-quality.md
+│       ├── 10-architecture-and-api.md
+│       ├── 20-security-and-supply-chain.md
+│       ├── 30-testing-and-delivery.md
+│       └── 40-sidecars-and-release.md
+├── .env.example
+├── .gitattributes
+├── .gitignore
+├── index.html
+├── LICENSE
+├── Makefile
+├── package.json
+├── pb_hooks
+│   └── custom_backup.pb.js
+├── pb_migrations
+│   ├── 1783536622_updated_users.js
+│   ├── 1783536637_updated_users.js
+│   ├── 1783536915_updated_users.js
+│   ├── 1783537068_updated_users.js
+│   ├── 1783665808_updated_users.js
+│   ├── 1783666034_updated_users.js
+│   ├── 1783667448_updated_users.js
+│   ├── 1783667560_updated_users.js
+│   ├── 1783672037_created_master.js
+│   ├── 1783682697_updated_master.js
+│   ├── 1783683000_updated_master.js
+│   ├── 1783857534_created_kalender_hijriyah.js
+│   ├── 1783859891_updated_kalender_hijriyah.js
+│   ├── 1783862143_updated_kalender_hijriyah.js
+│   ├── 1783862171_updated_kalender_hijriyah.js
+│   ├── 1783910484_created_periode_rambut.js
+│   ├── 1783910693_created_pengurus_santri.js
+│   ├── 1783910924_created_wajib_setor_rambut.js
+│   ├── 1783911194_created_riwayat_setor_rambut.js
+│   ├── 1783911318_updated_periode_rambut.js
+│   ├── 1783911500_updated_periode_rambut.js
+│   ├── 1783911699_updated_pengurus_santri.js
+│   ├── 1783911778_updated_wajib_setor_rambut.js
+│   ├── 1783911830_updated_riwayat_setor_rambut.js
+│   ├── 1783911884_updated_kalender_hijriyah.js
+│   ├── 1783912032_updated_master.js
+│   ├── 1784370885_updated_users.js
+│   ├── 1784894570_updated_users.js
+│   ├── 1784895397_updated_periode_rambut.js
+│   ├── 1784895410_updated_periode_rambut.js
+│   ├── 1785071687_updated_users.js
+│   ├── 1785499676_updated_users.js
+│   ├── 1785501896_updated_users.js
+│   ├── 1785502314_updated_master.js
+│   ├── 1786175838_updated_master.js
+│   ├── 1786260809_created_personil_tibkam.js
+│   ├── 1786262345_updated_personil_tibkam.js
+│   ├── 1786262380_updated_riwayat_setor_rambut.js
+│   ├── 1786262403_updated_wajib_setor_rambut.js
+│   ├── 1786262428_updated_periode_rambut.js
+│   ├── 1786262458_updated_pengurus_santri.js
+│   ├── 1786262483_updated_kalender_hijriyah.js
+│   ├── 1786262503_updated_users.js
+│   ├── 1791545489_updated_users.js
+│   ├── 1791546122_created_perizinan_santri.js
+│   ├── 1791548258_updated_perizinan_santri.js
+│   └── 1791553116_updated_perizinan_santri.js
+├── postcss.config.js
+├── public
+│   ├── favicon.ico
+│   ├── logo_struk.svg
+│   ├── logo_tibkam_1745.svg
+│   └── logo_tibkam_sayap_saja.svg
+├── README.md
+├── run.bat
+├── scripts
+│   └── generate.js
+├── sidecars
+│   ├── photo-processor
+│   │   ├── go.mod
+│   │   └── main.go
+│   └── printer-service
+│       ├── go.mod
+│       └── main.go
+├── src
+│   ├── App.tsx
+│   ├── components
+│   │   └── shared
+│   │       ├── BaseModal.tsx
+│   │       ├── BaseToolbar.tsx
+│   │       ├── CustomDatePickerHijriyah.tsx
+│   │       ├── CustomDatePickerMasehi.tsx
+│   │       ├── CustomTitleBar.tsx
+│   │       ├── EmptyState.tsx
+│   │       ├── GlassDropdown.tsx
+│   │       ├── HijriText.tsx
+│   │       ├── index.ts
+│   │       ├── NotificationToast.tsx
+│   │       ├── PageHeader.tsx
+│   │       ├── PageTransition.tsx
+│   │       ├── SegmentedControl.tsx
+│   │       └── StatusBadge.tsx
+│   ├── context
+│   │   └── ToastContext.tsx
+│   ├── features
+│   │   ├── auth
+│   │   │   ├── components
+│   │   │   │   └── ProtectedRoute.tsx
+│   │   │   ├── hooks
+│   │   │   │   └── useAuth.ts
+│   │   │   ├── index.ts
+│   │   │   └── pages
+│   │   │       └── Login.tsx
+│   │   ├── dashboard
+│   │   │   ├── components
+│   │   │   │   ├── AdminStatsGrid.tsx
+│   │   │   │   ├── RecentActivityLog.tsx
+│   │   │   │   ├── SantriStatsSummary.tsx
+│   │   │   │   └── WelcomeBanner.tsx
+│   │   │   ├── hooks
+│   │   │   │   └── useDashboard.ts
+│   │   │   ├── index.ts
+│   │   │   └── pages
+│   │   │       └── Dashboard.tsx
+│   │   ├── kalender
+│   │   │   ├── components
+│   │   │   │   ├── GenerateKalenderModal.tsx
+│   │   │   │   ├── KalenderGridPreview.tsx
+│   │   │   │   ├── KalenderHeader.tsx
+│   │   │   │   ├── KalenderPagination.tsx
+│   │   │   │   └── KalenderTable.tsx
+│   │   │   ├── hooks
+│   │   │   │   └── useKalenderHijriyah.ts
+│   │   │   ├── index.ts
+│   │   │   └── pages
+│   │   │       └── Kalender.tsx
+│   │   ├── laporan
+│   │   │   ├── components
+│   │   │   │   ├── LaporanCenter.tsx
+│   │   │   │   └── LaporanRedirect.tsx
+│   │   │   ├── core
+│   │   │   │   └── utils
+│   │   │   │       ├── excelHelpers.ts
+│   │   │   │       ├── generateBarcode.ts
+│   │   │   │       └── generateChart.ts
+│   │   │   ├── index.ts
+│   │   │   └── rambut
+│   │   │       ├── components
+│   │   │       │   ├── LaporanHeader.tsx
+│   │   │       │   ├── LaporanTable.tsx
+│   │   │       │   └── LaporanToolbar.tsx
+│   │   │       ├── hooks
+│   │   │       │   └── useLaporanRambut.ts
+│   │   │       ├── pages
+│   │   │       │   └── LaporanRambutPage.tsx
+│   │   │       └── utils
+│   │   │           ├── exportRambutExcel.ts
+│   │   │           └── sheets
+│   │   │               ├── pengurusSheet.ts
+│   │   │               ├── queueSheet.ts
+│   │   │               ├── riwayatSheet.ts
+│   │   │               └── summarySheet.ts
+│   │   ├── master
+│   │   │   ├── components
+│   │   │   │   ├── ImportErrorBanner.tsx
+│   │   │   │   ├── ImportMasterModal.tsx
+│   │   │   │   ├── MasterHeader.tsx
+│   │   │   │   ├── MasterPagination.tsx
+│   │   │   │   ├── MasterTable.tsx
+│   │   │   │   ├── MasterToolbar.tsx
+│   │   │   │   ├── SantriDetailModal.tsx
+│   │   │   │   ├── SyncFotoModal.tsx
+│   │   │   │   └── SyncReportBanner.tsx
+│   │   │   ├── hooks
+│   │   │   │   └── useMaster.ts
+│   │   │   ├── index.ts
+│   │   │   ├── pages
+│   │   │   │   └── Master.tsx
+│   │   │   └── utils
+│   │   │       ├── syncExcelToPocketBase.ts
+│   │   │       └── syncFotoToPocketBase.ts
+│   │   ├── perizinan
+│   │   │   ├── components
+│   │   │   │   ├── PerizinanHeader.tsx
+│   │   │   │   ├── PerizinanStats.tsx
+│   │   │   │   ├── PerizinanTable.tsx
+│   │   │   │   ├── PerizinanToolbar.tsx
+│   │   │   │   ├── pos
+│   │   │   │   │   ├── PosIzinHeader.tsx
+│   │   │   │   │   └── PosIzinResultCard.tsx
+│   │   │   │   ├── RapidScanIzinModal.tsx
+│   │   │   │   └── subtables
+│   │   │   │       ├── PerizinanAktifSubTable.tsx
+│   │   │   │       └── PerizinanRiwayatSubTable.tsx
+│   │   │   ├── hooks
+│   │   │   │   ├── api
+│   │   │   │   │   └── usePerizinanApi.ts
+│   │   │   │   ├── usePerizinanPage.ts
+│   │   │   │   └── useRapidScanIzin.ts
+│   │   │   ├── index.ts
+│   │   │   ├── pages
+│   │   │   │   └── Perizinan.tsx
+│   │   │   ├── types.ts
+│   │   │   └── utils
+│   │   │       └── izinAudio.ts
+│   │   ├── personil
+│   │   │   ├── components
+│   │   │   │   ├── ImportPersonilModal.tsx
+│   │   │   │   ├── PersonilDetailModal.tsx
+│   │   │   │   ├── PersonilHeader.tsx
+│   │   │   │   ├── PersonilPagination.tsx
+│   │   │   │   ├── PersonilTable.tsx
+│   │   │   │   ├── PersonilToolbar.tsx
+│   │   │   │   └── SyncReportBanner.tsx
+│   │   │   ├── hooks
+│   │   │   │   ├── useImportPersonil.ts
+│   │   │   │   └── usePersonil.ts
+│   │   │   ├── index.ts
+│   │   │   ├── pages
+│   │   │   │   └── Personil.tsx
+│   │   │   └── utils
+│   │   │       └── importPersonilExcel.ts
+│   │   ├── profile
+│   │   │   ├── components
+│   │   │   │   ├── ChangePasswordModal.tsx
+│   │   │   │   ├── EditProfileModal.tsx
+│   │   │   │   ├── ProfileHeroHeader.tsx
+│   │   │   │   └── ProfileSummaryCard.tsx
+│   │   │   ├── index.ts
+│   │   │   └── pages
+│   │   │       └── Profile.tsx
+│   │   ├── rambut
+│   │   │   ├── components
+│   │   │   │   ├── CreatePeriodeModal.tsx
+│   │   │   │   ├── DispensasiModal.tsx
+│   │   │   │   ├── ExecuteSetorModal.tsx
+│   │   │   │   ├── ImportPengurusModal.tsx
+│   │   │   │   ├── ManagePengurusModal.tsx
+│   │   │   │   ├── ManagePeriodeModal.tsx
+│   │   │   │   ├── pengurus
+│   │   │   │   │   ├── JabatanDropdown.tsx
+│   │   │   │   │   └── SantriVerificationCard.tsx
+│   │   │   │   ├── pos
+│   │   │   │   │   ├── PosHeader.tsx
+│   │   │   │   │   ├── PosResultCard.tsx
+│   │   │   │   │   └── PosSessionLogs.tsx
+│   │   │   │   ├── RambutHeader.tsx
+│   │   │   │   ├── RambutModals.tsx
+│   │   │   │   ├── RambutQueueTable.tsx
+│   │   │   │   ├── RambutScanToolbar.tsx
+│   │   │   │   ├── RambutStats.tsx
+│   │   │   │   ├── RapidScanPosModal.tsx
+│   │   │   │   ├── subtables
+│   │   │   │   │   ├── RambutAuditSubTable.tsx
+│   │   │   │   │   ├── RambutPengurusSubTable.tsx
+│   │   │   │   │   └── RambutQueueSubTable.tsx
+│   │   │   │   └── toolbars
+│   │   │   │       ├── AuditToolbar.tsx
+│   │   │   │       ├── PengurusToolbar.tsx
+│   │   │   │       └── QueueToolbar.tsx
+│   │   │   ├── hooks
+│   │   │   │   ├── api
+│   │   │   │   │   ├── index.ts
+│   │   │   │   │   ├── usePeriodeRambut.ts
+│   │   │   │   │   ├── useQueueRambut.ts
+│   │   │   │   │   └── useTransaksiRambut.ts
+│   │   │   │   ├── index.ts
+│   │   │   │   ├── page
+│   │   │   │   │   ├── index.ts
+│   │   │   │   │   ├── useRambutAuditTab.ts
+│   │   │   │   │   ├── useRambutModals.ts
+│   │   │   │   │   ├── useRambutPage.ts
+│   │   │   │   │   ├── useRambutPengurusTab.ts
+│   │   │   │   │   └── useRambutQueueTab.ts
+│   │   │   │   ├── useImportPengurus.ts
+│   │   │   │   ├── useManagePengurusForm.ts
+│   │   │   │   ├── useRambut.ts
+│   │   │   │   ├── useRambutPage.ts
+│   │   │   │   └── useRapidScanPos.ts
+│   │   │   ├── index.ts
+│   │   │   ├── pages
+│   │   │   │   └── Rambut.tsx
+│   │   │   ├── types.ts
+│   │   │   └── utils
+│   │   │       ├── importPengurusUtils.ts
+│   │   │       ├── posAudio.ts
+│   │   │       └── posPrinter.ts
+│   │   └── users
+│   │       ├── components
+│   │       │   ├── CreateUserModal.tsx
+│   │       │   ├── DeleteUserModal.tsx
+│   │       │   ├── EditUserModal.tsx
+│   │       │   ├── ResetPasswordModal.tsx
+│   │       │   ├── UsersHeader.tsx
+│   │       │   ├── UsersStats.tsx
+│   │       │   ├── UsersTable.tsx
+│   │       │   └── UsersToolbar.tsx
+│   │       ├── hooks
+│   │       │   └── useUsers.ts
+│   │       ├── index.ts
+│   │       └── pages
+│   │           └── Users.tsx
+│   ├── hooks
+│   │   ├── useAutoBackup.ts
+│   │   ├── usePrinter.ts
+│   │   └── useWaktuIstiwa.ts
+│   ├── index.css
+│   ├── layouts
+│   │   └── DashboardLayout
+│   │       ├── components
+│   │       │   └── Sidebar.tsx
+│   │       └── DashboardLayout.tsx
+│   ├── lib
+│   │   └── pocketbase.ts
+│   ├── main.tsx
+│   ├── providers
+│   ├── types
+│   │   ├── pocketbase-types.ts
+│   │   └── printer.ts
+│   ├── utils
+│   │   ├── dateHelpers.ts
+│   │   ├── errorHandler.ts
+│   │   ├── printer.ts
+│   │   ├── userHelpers.ts
+│   │   └── waktuIstiwa.ts
+│   └── vite-env.d.ts
+├── src-tauri
+│   ├── .gitignore
+│   ├── bin
+│   │   ├── koleksi_awal.db
+│   │   ├── photo_processor.exe
+│   │   ├── pocketbase.exe
+│   │   └── printer_service.exe
+│   ├── build.rs
+│   ├── capabilities
+│   │   └── default.json
+│   ├── Cargo.toml
+│   ├── src
+│   │   ├── commands
+│   │   │   ├── backup.rs
+│   │   │   ├── mod.rs
+│   │   │   ├── photo.rs
+│   │   │   └── printer.rs
+│   │   ├── lib.rs
+│   │   ├── main.rs
+│   │   ├── services
+│   │   │   ├── backup.rs
+│   │   │   ├── mod.rs
+│   │   │   ├── pocketbase.rs
+│   │   │   └── printer.rs
+│   │   └── state.rs
+│   └── tauri.conf.json
+├── tailwind.config.js
+├── tsconfig.json
+├── tsconfig.node.json
+├── UI_RULES.md
+└── vite.config.ts
