@@ -1,5 +1,6 @@
 use std::fs;
-use std::process::{Command, Child};
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command};
 use tauri::{App, Manager};
 
 #[cfg(target_os = "windows")]
@@ -17,6 +18,17 @@ pub fn kill_existing_instance() {
             .creation_flags(CREATE_NO_WINDOW)
             .status();
     }
+}
+
+fn resolve_resource_subdir(resource_dir: &Path, name: &str) -> PathBuf {
+    if cfg!(debug_assertions) {
+        return PathBuf::from(format!("../{}", name));
+    }
+    let up_path = resource_dir.join("_up_").join(name);
+    if up_path.exists() {
+        return up_path;
+    }
+    resource_dir.join(name)
 }
 
 pub fn spawn_service(app: &App) -> Result<Child, String> {
@@ -40,13 +52,7 @@ pub fn spawn_service(app: &App) -> Result<Child, String> {
     let pocketbase_exe = resource_dir.join("bin/pocketbase.exe");
     let template_db_file = resource_dir.join("bin/koleksi_awal.db");
 
-    let pb_migrations_dir = if cfg!(debug_assertions) {
-        std::path::PathBuf::from("../../backend/pb_migrations")
-    } else {
-        let primary = resource_dir.join("pb_migrations");
-        let fallback = resource_dir.join("backend").join("pb_migrations");
-        if primary.exists() { primary } else if fallback.exists() { fallback } else { primary }
-    };
+    let pb_migrations_dir = resolve_resource_subdir(&resource_dir, "pb_migrations");
 
     if !target_db_file.exists() && template_db_file.exists() {
         fs::copy(&template_db_file, &target_db_file).map_err(|e| e.to_string())?;

@@ -80,7 +80,7 @@ export default defineConfig(() => {
     build: {
       outDir: isTauri
         ? path.resolve(__dirname, './dist')
-        : path.resolve(__dirname, '../backend/pb_public'),
+        : path.resolve(__dirname, './pb_public'),
       emptyOutDir: true,
       chunkWarningLimit: 1600,
     },

@@ -43,8 +43,8 @@
       "bin/koleksi_awal.db": "bin/koleksi_awal.db",
       "bin/printer_service.exe": "bin/printer_service.exe",
       "bin/photo_processor.exe": "bin/photo_processor.exe",
-      "../../backend/pb_migrations/*": "pb_migrations/",
-      "../../backend/pb_hooks/*": "pb_hooks/"
+      "../pb_migrations/*": "pb_migrations/",
+      "../pb_hooks/*": "pb_hooks/"
     },
     "windows": {
       "nsis": {

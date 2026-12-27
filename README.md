@@ -264,7 +264,7 @@ Build installer desktop:
 `vite.config.ts` mendeteksi lingkungan Tauri secara otomatis:
 
 - Jika ada variable environment `TAURI_*`, output build diarahkan ke `dist/`.
-- Jika tidak, output build diarahkan ke `../backend/pb_public` untuk dihost oleh PocketBase.
+- Jika tidak, output build diarahkan ke `pb_public/` untuk dihost oleh PocketBase.
 
 ---
 

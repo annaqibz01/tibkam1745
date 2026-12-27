@@ -17,6 +17,17 @@ pnpm-debug.log*
 lerna-debug.log*
 *.log
 *.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+
+# PocketBase runtime & generated public build
+pb_data/
+pb_data_*/
+pb_public/
+
+# Tauri bundled binaries
+src-tauri/bin/*
 
 # Environment variables (Sangat krusial untuk keamanan!)
 .env
@@ -25,6 +36,7 @@ lerna-debug.log*
 .env.test.local
 .env.production.local
 *.env.local
+!.env.example
 
 # IDE / Text Editors
 .vscode/
@@ -55,3 +67,7 @@ Desktop.ini
 # Cache generator context
 contexts/.cache.json
 directory-tree.txt
+
+# Local scratch plans
+implementation_plan.md
+task.md
