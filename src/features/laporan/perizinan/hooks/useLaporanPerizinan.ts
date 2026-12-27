@@ -1,12 +1,17 @@
 // src/features/laporan/perizinan/hooks/useLaporanPerizinan.ts
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { pb } from "@/lib/pocketbase";
 import { useToast } from "@/context/ToastContext";
 import { parsePocketBaseError } from "@/utils/errorHandler";
 import { exportPerizinanToExcel } from "../utils/exportPerizinanExcel";
 import {
-  extractIsoDate,
+  extractLocalDateYmd,
+  fetchCurrentHijriMonthRange,
+  formatLocalDateYmd,
+  type HijriMonthRange,
+} from "../utils/hijriMonthRange";
+import {
   formatPetugasName,
   type PerizinanKeperluanFilter,
   type PerizinanLaporanExpanded,
@@ -15,12 +20,16 @@ import {
 } from "../types";
 
 const PER_PAGE = 15;
+const HIJRI_MISSING_NOTICE =
+  "Data kalender Hijriyah untuk hari ini belum tersedia. Menampilkan seluruh rentang tanggal.";
 
 export function useLaporanPerizinan() {
   const { showSuccess, showError } = useToast();
+  const todayYmd = useMemo(() => formatLocalDateYmd(new Date()), []);
+  const hasInitializedRangeRef = useRef(false);
 
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
+  const [startDate, setStartDateState] = useState("");
+  const [endDate, setEndDateState] = useState("");
   const [statusFilter, setStatusFilter] = useState<PerizinanStatusFilter>("all");
   const [keperluanFilter, setKeperluanFilter] =
     useState<PerizinanKeperluanFilter>("all");
@@ -28,6 +37,50 @@ export function useLaporanPerizinan() {
   const [searchQuery, setSearchQuery] = useState("");
   const [page, setPage] = useState(1);
   const [isExporting, setIsExporting] = useState(false);
+
+  const hijriRangeQuery = useQuery<HijriMonthRange | null>({
+    queryKey: ["laporan-perizinan-current-hijri-month", todayYmd],
+    queryFn: () => fetchCurrentHijriMonthRange(),
+    staleTime: 1000 * 60 * 60,
+  });
+
+  useEffect(() => {
+    if (hasInitializedRangeRef.current || !hijriRangeQuery.isFetched) return;
+    hasInitializedRangeRef.current = true;
+    if (hijriRangeQuery.data) {
+      setStartDateState(hijriRangeQuery.data.startDate);
+      setEndDateState(hijriRangeQuery.data.endDate);
+    }
+  }, [hijriRangeQuery.isFetched, hijriRangeQuery.data]);
+
+  const setStartDate = (val: string) => {
+    hasInitializedRangeRef.current = true;
+    setStartDateState(val);
+  };
+
+  const setEndDate = (val: string) => {
+    hasInitializedRangeRef.current = true;
+    setEndDateState(val);
+  };
+
+  const defaultHijriRange = hijriRangeQuery.data ?? null;
+  const isWaitingForInitialRange =
+    hijriRangeQuery.isLoading && !hasInitializedRangeRef.current;
+
+  const isDefaultHijriMonthActive = Boolean(
+    defaultHijriRange &&
+      startDate === defaultHijriRange.startDate &&
+      endDate === defaultHijriRange.endDate
+  );
+
+  const periodLabel = isDefaultHijriMonthActive
+    ? defaultHijriRange?.label ?? ""
+    : "";
+
+  const hijriNotice =
+    hijriRangeQuery.isFetched && !defaultHijriRange
+      ? HIJRI_MISSING_NOTICE
+      : "";
 
   const query = useQuery<PerizinanLaporanExpanded[], Error>({
     queryKey: ["laporan-perizinan-list"],
@@ -68,10 +121,11 @@ export function useLaporanPerizinan() {
   }, [rawRecords]);
 
   const filteredRecords = useMemo(() => {
+    if (isWaitingForInitialRange) return [];
     const q = searchQuery.trim().toLowerCase();
 
     return rawRecords.filter((rec) => {
-      const recDate = extractIsoDate(rec.tanggal_masehi);
+      const recDate = extractLocalDateYmd(rec.tanggal_masehi);
       if (startDate && (!recDate || recDate < startDate)) return false;
       if (endDate && (!recDate || recDate > endDate)) return false;
       if (statusFilter !== "all" && rec.status !== statusFilter) return false;
@@ -103,6 +157,7 @@ export function useLaporanPerizinan() {
       return true;
     });
   }, [
+    isWaitingForInitialRange,
     rawRecords,
     startDate,
     endDate,
@@ -148,25 +203,6 @@ export function useLaporanPerizinan() {
     return filteredRecords.slice(startIdx, startIdx + PER_PAGE);
   }, [filteredRecords, safePage]);
 
-  const hasActiveFilters = Boolean(
-    startDate ||
-      endDate ||
-      statusFilter !== "all" ||
-      keperluanFilter !== "all" ||
-      domisiliFilter !== "all" ||
-      searchQuery.trim()
-  );
-
-  const handleResetFilters = () => {
-    setStartDate("");
-    setEndDate("");
-    setStatusFilter("all");
-    setKeperluanFilter("all");
-    setDomisiliFilter("all");
-    setSearchQuery("");
-    setPage(1);
-  };
-
   const handleExportExcel = async () => {
     if (isExporting || filteredRecords.length === 0) return;
     setIsExporting(true);
@@ -177,6 +213,7 @@ export function useLaporanPerizinan() {
         stats,
         startDate,
         endDate,
+        periodLabel,
       });
       showSuccess("File Excel laporan perizinan berhasil diunduh!", "Export Sukses");
     } catch (err) {
@@ -192,6 +229,8 @@ export function useLaporanPerizinan() {
     setStartDate,
     endDate,
     setEndDate,
+    periodLabel,
+    hijriNotice,
     statusFilter,
     setStatusFilter,
     keperluanFilter,
@@ -201,8 +240,6 @@ export function useLaporanPerizinan() {
     domisiliOptions,
     searchQuery,
     setSearchQuery,
-    hasActiveFilters,
-    handleResetFilters,
     page: safePage,
     setPage,
     perPage: PER_PAGE,
@@ -211,7 +248,7 @@ export function useLaporanPerizinan() {
     stats,
     filteredRecords,
     paginatedRecords,
-    isLoading: query.isLoading || query.isFetching,
+    isLoading: query.isLoading || query.isFetching || isWaitingForInitialRange,
     isError: query.isError,
     errorMessage: query.error?.message ?? "",
     isExporting,

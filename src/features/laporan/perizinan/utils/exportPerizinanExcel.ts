@@ -11,9 +11,18 @@ export interface ExportPerizinanParams {
   stats: PerizinanLaporanStats;
   startDate?: string;
   endDate?: string;
+  periodLabel?: string;
 }
 
-const buildPeriodeLabel = (startDate?: string, endDate?: string): string => {
+const buildPeriodeLabel = (
+  startDate?: string,
+  endDate?: string,
+  periodLabel?: string
+): string => {
+  if (periodLabel && startDate && endDate) {
+    return `${periodLabel} (${startDate} s.d. ${endDate})`;
+  }
+  if (periodLabel) return periodLabel;
   if (startDate && endDate) return `${startDate} s.d. ${endDate}`;
   if (startDate) return `Mulai ${startDate}`;
   if (endDate) return `Sampai ${endDate}`;
@@ -33,6 +42,7 @@ export const exportPerizinanToExcel = async ({
   stats,
   startDate,
   endDate,
+  periodLabel,
 }: ExportPerizinanParams): Promise<void> => {
   if (records.length === 0) {
     throw new Error("Tidak ada data perizinan untuk diekspor.");
@@ -42,7 +52,7 @@ export const exportPerizinanToExcel = async ({
   workbook.creator = "Pondok Pesantren Sidogiri - TIBKAM 1745";
   workbook.created = new Date();
 
-  const periodeLabel = buildPeriodeLabel(startDate, endDate);
+  const periodeLabel = buildPeriodeLabel(startDate, endDate, periodLabel);
   const todayMasehi = new Date().toLocaleDateString("id-ID", {
     day: "numeric",
     month: "long",

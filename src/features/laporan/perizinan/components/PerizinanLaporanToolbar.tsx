@@ -1,7 +1,12 @@
 // src/features/laporan/perizinan/components/PerizinanLaporanToolbar.tsx
 import React from "react";
-import { CalendarDays, Filter, Layers, MapPin, RotateCcw } from "lucide-react";
-import { BaseToolbar, GlassDropdown, type DropdownOption } from "@/components/shared";
+import { AlertCircle, Filter, Layers, MapPin } from "lucide-react";
+import {
+  BaseToolbar,
+  CustomDatePickerHijriyah,
+  GlassDropdown,
+  type DropdownOption,
+} from "@/components/shared";
 import {
   KEPERLUAN_OPTIONS,
   getKeperluanLabel,
@@ -14,6 +19,7 @@ interface PerizinanLaporanToolbarProps {
   onChangeStartDate: (val: string) => void;
   endDate: string;
   onChangeEndDate: (val: string) => void;
+  hijriNotice?: string;
   statusFilter: PerizinanStatusFilter;
   onChangeStatusFilter: (val: PerizinanStatusFilter) => void;
   keperluanFilter: PerizinanKeperluanFilter;
@@ -23,8 +29,6 @@ interface PerizinanLaporanToolbarProps {
   domisiliOptions: string[];
   searchQuery: string;
   onChangeSearchQuery: (val: string) => void;
-  hasActiveFilters: boolean;
-  onResetFilters: () => void;
   onRefresh: () => void;
   isLoading: boolean;
 }
@@ -48,6 +52,7 @@ export const PerizinanLaporanToolbar: React.FC<PerizinanLaporanToolbarProps> = (
   onChangeStartDate,
   endDate,
   onChangeEndDate,
+  hijriNotice,
   statusFilter,
   onChangeStatusFilter,
   keperluanFilter,
@@ -57,8 +62,6 @@ export const PerizinanLaporanToolbar: React.FC<PerizinanLaporanToolbarProps> = (
   domisiliOptions,
   searchQuery,
   onChangeSearchQuery,
-  hasActiveFilters,
-  onResetFilters,
   onRefresh,
   isLoading,
 }) => {
@@ -68,78 +71,79 @@ export const PerizinanLaporanToolbar: React.FC<PerizinanLaporanToolbarProps> = (
   ];
 
   return (
-    <BaseToolbar
-      search={searchQuery}
-      onSearchChange={onChangeSearchQuery}
-      placeholder="Cari ID PPS, nama santri, keterangan, atau petugas..."
-      onRefresh={onRefresh}
-      isLoading={isLoading}
-      searchIconColorClass="text-zinc-500"
-    >
-      {/* Rentang Tanggal Masehi */}
-      <div className="inline-flex items-center gap-1.5 h-9 px-2.5 rounded-lg border border-zinc-800 bg-zinc-950/80 text-xs text-zinc-300">
-        <CalendarDays className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
-        <input
-          type="date"
-          aria-label="Tanggal mulai"
-          value={startDate}
-          onChange={(e) => onChangeStartDate(e.target.value)}
-          className="bg-transparent text-xs font-mono tabular-nums text-zinc-200 focus:outline-none [color-scheme:dark]"
+    <div className="space-y-2">
+      <BaseToolbar
+        search={searchQuery}
+        onSearchChange={onChangeSearchQuery}
+        placeholder="Cari ID PPS, nama santri, keterangan, atau petugas..."
+        onRefresh={onRefresh}
+        isLoading={isLoading}
+        searchIconColorClass="text-zinc-500"
+      >
+        {/* Rentang Tanggal Hijriyah */}
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 shrink-0">
+          <div className="w-full sm:w-[170px]" aria-label="Tanggal Mulai">
+            <CustomDatePickerHijriyah
+              value={startDate}
+              onChange={onChangeStartDate}
+              placeholder="Tanggal Mulai"
+            />
+          </div>
+          <span className="text-zinc-500 text-[11px] font-medium px-0.5 select-none">
+            s.d.
+          </span>
+          <div className="w-full sm:w-[170px]" aria-label="Tanggal Akhir">
+            <CustomDatePickerHijriyah
+              value={endDate}
+              onChange={onChangeEndDate}
+              placeholder="Tanggal Akhir"
+            />
+          </div>
+        </div>
+
+        {/* Filter Status */}
+        <GlassDropdown
+          value={statusFilter}
+          onChange={(val) => onChangeStatusFilter(val as PerizinanStatusFilter)}
+          options={statusOptions}
+          defaultLabel="Semua Status"
+          icon={<Filter className="w-3.5 h-3.5 text-zinc-400" />}
+          activeColorClass="border-zinc-700 bg-zinc-800 text-white"
+          minWidthClass="min-w-[140px]"
         />
-        <span className="text-zinc-500 text-[11px]">s.d.</span>
-        <input
-          type="date"
-          aria-label="Tanggal akhir"
-          value={endDate}
-          onChange={(e) => onChangeEndDate(e.target.value)}
-          className="bg-transparent text-xs font-mono tabular-nums text-zinc-200 focus:outline-none [color-scheme:dark]"
+
+        {/* Filter Keperluan */}
+        <GlassDropdown
+          value={keperluanFilter}
+          onChange={(val) => onChangeKeperluanFilter(val as PerizinanKeperluanFilter)}
+          options={keperluanDropdownOptions}
+          defaultLabel="Semua Keperluan"
+          icon={<Layers className="w-3.5 h-3.5 text-zinc-400" />}
+          activeColorClass="border-zinc-700 bg-zinc-800 text-white"
+          minWidthClass="min-w-[165px]"
         />
-      </div>
 
-      {/* Filter Status */}
-      <GlassDropdown
-        value={statusFilter}
-        onChange={(val) => onChangeStatusFilter(val as PerizinanStatusFilter)}
-        options={statusOptions}
-        defaultLabel="Semua Status"
-        icon={<Filter className="w-3.5 h-3.5 text-zinc-400" />}
-        activeColorClass="border-zinc-700 bg-zinc-800 text-white"
-        minWidthClass="min-w-[140px]"
-      />
+        {/* Filter Domisili */}
+        <GlassDropdown
+          value={domisiliFilter}
+          onChange={onChangeDomisiliFilter}
+          options={domisiliDropdownOptions}
+          defaultLabel="Semua Domisili"
+          icon={<MapPin className="w-3.5 h-3.5 text-zinc-400" />}
+          activeColorClass="border-zinc-700 bg-zinc-800 text-white"
+          minWidthClass="min-w-[150px]"
+        />
+      </BaseToolbar>
 
-      {/* Filter Keperluan */}
-      <GlassDropdown
-        value={keperluanFilter}
-        onChange={(val) => onChangeKeperluanFilter(val as PerizinanKeperluanFilter)}
-        options={keperluanDropdownOptions}
-        defaultLabel="Semua Keperluan"
-        icon={<Layers className="w-3.5 h-3.5 text-zinc-400" />}
-        activeColorClass="border-zinc-700 bg-zinc-800 text-white"
-        minWidthClass="min-w-[165px]"
-      />
-
-      {/* Filter Domisili */}
-      <GlassDropdown
-        value={domisiliFilter}
-        onChange={onChangeDomisiliFilter}
-        options={domisiliDropdownOptions}
-        defaultLabel="Semua Domisili"
-        icon={<MapPin className="w-3.5 h-3.5 text-zinc-400" />}
-        activeColorClass="border-zinc-700 bg-zinc-800 text-white"
-        minWidthClass="min-w-[150px]"
-      />
-
-      {/* Reset Filter */}
-      {hasActiveFilters && (
-        <button
-          type="button"
-          onClick={onResetFilters}
-          className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium transition-colors focus:outline-none focus:ring-1 focus:ring-indigo-500 select-none"
+      {hijriNotice && (
+        <div
+          role="status"
+          className="flex items-center gap-2 px-3 py-2 rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-300 text-xs font-sans"
         >
-          <RotateCcw className="w-3.5 h-3.5" />
-          <span>Reset Filter</span>
-        </button>
+          <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+          <span>{hijriNotice}</span>
+        </div>
       )}
-    </BaseToolbar>
+    </div>
   );
 };

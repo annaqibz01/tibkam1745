@@ -6,13 +6,19 @@ import { PageHeader, StatusBadge } from "@/components/shared";
 interface PerizinanLaporanHeaderProps {
   startDate: string;
   endDate: string;
+  periodLabel?: string;
   totalItems: number;
   isLoading: boolean;
   isExporting: boolean;
   onExportExcel: () => void;
 }
 
-const getPeriodBadgeText = (startDate: string, endDate: string): string => {
+const getPeriodBadgeText = (
+  startDate: string,
+  endDate: string,
+  periodLabel?: string
+): string => {
+  if (periodLabel) return periodLabel;
   if (startDate && endDate) return `${startDate} s.d. ${endDate}`;
   if (startDate) return `Mulai ${startDate}`;
   if (endDate) return `Sampai ${endDate}`;
@@ -22,6 +28,7 @@ const getPeriodBadgeText = (startDate: string, endDate: string): string => {
 export const PerizinanLaporanHeader: React.FC<PerizinanLaporanHeaderProps> = ({
   startDate,
   endDate,
+  periodLabel,
   totalItems,
   isLoading,
   isExporting,
@@ -35,7 +42,7 @@ export const PerizinanLaporanHeader: React.FC<PerizinanLaporanHeaderProps> = ({
       badgeLabel="Rekapitulasi Laporan"
       statusBadge={
         <StatusBadge variant={totalItems > 0 ? "success" : "neutral"} dot>
-          {getPeriodBadgeText(startDate, endDate)}
+          {getPeriodBadgeText(startDate, endDate, periodLabel)}
         </StatusBadge>
       }
       title={
