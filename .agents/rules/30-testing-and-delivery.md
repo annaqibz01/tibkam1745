@@ -22,7 +22,7 @@ Push-Location -LiteralPath "sidecars\photo-processor"; go vet ./...; gofmt -l .;
 ## Test Coverage Baseline
 
 - Frontend unit/integration tests: `0` `[TARGET]`.
-- Rust unit/integration tests: `0` `[TARGET]`.
+- Rust unit/integration tests: `3` (`src-tauri/src/services/seed_admin.rs`) `[TARGET]`.
 - Go sidecar unit tests: `0` `[TARGET]`.
 
 ## Delivery & Git Workflow

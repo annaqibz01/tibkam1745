@@ -83,12 +83,10 @@ Root: D:\project\tibkam1745
 ├── sidecars
 │   ├── photo-processor
 │   │   ├── go.mod
-│   │   ├── main.go
-│   │   └── photo-processor.exe
+│   │   └── main.go
 │   └── printer-service
 │       ├── go.mod
-│       ├── main.go
-│       └── printer-service.exe
+│       └── main.go
 ├── src
 │   ├── App.tsx
 │   ├── components
@@ -370,7 +368,8 @@ Root: D:\project\tibkam1745
 │   │   │   ├── backup.rs
 │   │   │   ├── mod.rs
 │   │   │   ├── pocketbase.rs
-│   │   │   └── printer.rs
+│   │   │   ├── printer.rs
+│   │   │   └── seed_admin.rs
 │   │   └── state.rs
 │   └── tauri.conf.json
 ├── tailwind.config.js

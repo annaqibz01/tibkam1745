@@ -143,7 +143,7 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           New-Item -ItemType Directory -Force -Path "src-tauri/bin" | Out-Null
-          foreach ($stub in @("pocketbase.exe", "koleksi_awal.db", "printer_service.exe", "photo_processor.exe")) {
+          foreach ($stub in @("pocketbase.exe", "printer_service.exe", "photo_processor.exe")) {
             $p = Join-Path "src-tauri/bin" $stub
             if (-not (Test-Path -LiteralPath $p)) {
               New-Item -ItemType File -Force -Path $p | Out-Null

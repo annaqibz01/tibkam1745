@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing Git tag to build and publish (e.g. v1.8.0)"
+        description: "Existing Git tag to build and publish (e.g. v1.8.1)"
         required: true
         type: string
 
@@ -142,28 +142,16 @@ jobs:
           $pbLen = (Get-Item -LiteralPath "src-tauri/bin/pocketbase.exe").Length
           Write-Output "Installed src-tauri/bin/pocketbase.exe ($pbLen bytes)"
 
-      - name: Restore template database from secret
+      - name: Verify bundle resources omit template database
         shell: pwsh
-        env:
-          KOLEKSI_AWAL_DB_BASE64: ${{ secrets.KOLEKSI_AWAL_DB_BASE64 }}
         run: |
           $ErrorActionPreference = "Stop"
-          if ([string]::IsNullOrWhiteSpace($env:KOLEKSI_AWAL_DB_BASE64)) {
-            throw @"
-          Missing repository secret KOLEKSI_AWAL_DB_BASE64.
-          src-tauri/tauri.conf.json bundles bin/koleksi_awal.db as a required resource.
-          Encode your template database locally in PowerShell and store it in GitHub Actions Secrets:
-            [Convert]::ToBase64String([IO.File]::ReadAllBytes("src-tauri\bin\koleksi_awal.db")) | Set-Clipboard
-          Then create repository secret KOLEKSI_AWAL_DB_BASE64 and re-run this workflow.
-          "@
+          $conf = Get-Content -LiteralPath "src-tauri/tauri.conf.json" -Raw | ConvertFrom-Json
+          $resourceKeys = @($conf.bundle.resources.PSObject.Properties.Name)
+          if ($resourceKeys -match '\.db$') {
+            throw "src-tauri/tauri.conf.json must not bundle a template SQLite database."
           }
-          $bytes = [Convert]::FromBase64String($env:KOLEKSI_AWAL_DB_BASE64.Trim())
-          if ($bytes.Length -le 0) {
-            throw "Decoded KOLEKSI_AWAL_DB_BASE64 is empty."
-          }
-          New-Item -ItemType Directory -Force -Path "src-tauri/bin" | Out-Null
-          [IO.File]::WriteAllBytes((Join-Path (Get-Location) "src-tauri/bin/koleksi_awal.db"), $bytes)
-          Write-Output "Restored src-tauri/bin/koleksi_awal.db ($($bytes.Length) bytes)"
+          Write-Output "Verified bundle.resources omits template SQLite databases."
 
       - name: Build Tauri NSIS installer
         shell: pwsh

@@ -1,3 +1,4 @@
+use crate::services::seed_admin;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command};
@@ -50,15 +51,18 @@ pub fn spawn_service(app: &App) -> Result<Child, String> {
         .map_err(|e| format!("Gagal Resource dir: {}", e))?;
 
     let pocketbase_exe = resource_dir.join("bin/pocketbase.exe");
-    let template_db_file = resource_dir.join("bin/koleksi_awal.db");
-
     let pb_migrations_dir = resolve_resource_subdir(&resource_dir, "pb_migrations");
 
-    if !target_db_file.exists() && template_db_file.exists() {
-        fs::copy(&template_db_file, &target_db_file).map_err(|e| e.to_string())?;
+    let marker_path = pb_data_dir.join(seed_admin::SEED_MARKER_FILE);
+    let db_existed_before_spawn = target_db_file.exists();
+    let marker_exists_before_spawn = marker_path.exists();
+    let needs_seed = seed_admin::should_seed(db_existed_before_spawn, marker_exists_before_spawn);
+
+    if !db_existed_before_spawn && !marker_exists_before_spawn {
+        let _ = fs::write(&marker_path, b"pending");
     }
 
-    let mut cmd = Command::new(pocketbase_exe);
+    let mut cmd = Command::new(&pocketbase_exe);
     cmd.arg("serve")
         .arg("--http=127.0.0.1:8090")
         .arg("--dir")
@@ -69,5 +73,21 @@ pub fn spawn_service(app: &App) -> Result<Child, String> {
     #[cfg(target_os = "windows")]
     cmd.creation_flags(CREATE_NO_WINDOW);
 
-    cmd.spawn().map_err(|e| format!("Gagal spawn PocketBase: {}", e))
+    let child = cmd
+        .spawn()
+        .map_err(|e| format!("Gagal spawn PocketBase: {}", e))?;
+
+    if needs_seed {
+        let pb_exe_clone = pocketbase_exe.clone();
+        let pb_data_clone = pb_data_dir.clone();
+        std::thread::spawn(move || {
+            if let Err(err) = seed_admin::seed_first_boot_admin(&pb_exe_clone, &pb_data_clone) {
+                log::error!("Seed administrator awal gagal: {}", err);
+            } else {
+                log::info!("Seed administrator awal selesai.");
+            }
+        });
+    }
+
+    Ok(child)
 }
