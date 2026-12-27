@@ -25,6 +25,7 @@ export const RapidScanIzinModal: React.FC<RapidScanIzinModalProps> = ({ isOpen, 
     setSelectedKeperluan,
     keterangan,
     setKeterangan,
+    keteranganError,
     inputRef,
     keteranganInputRef,
     focusInput,
@@ -147,6 +148,7 @@ export const RapidScanIzinModal: React.FC<RapidScanIzinModalProps> = ({ isOpen, 
           onSelectKeperluan={setSelectedKeperluan}
           keterangan={keterangan}
           onChangeKeterangan={setKeterangan}
+          keteranganError={keteranganError}
           onConfirmKeluar={handleConfirmKeluar}
           onCancelForm={handleCancelForm}
           isProcessing={isProcessing}

@@ -1,4 +1,5 @@
 // src/features/laporan/perizinan/types.ts
+import { KEPERLUAN_ITEMS } from "@/features/perizinan/types";
 import type {
   MasterResponse,
   PerizinanSantriKeperluanOptions,
@@ -32,28 +33,19 @@ export interface PerizinanLaporanStats {
   persenKembali: string;
 }
 
-export const KEPERLUAN_LABELS: Record<PerizinanSantriKeperluanOptions, string> = {
-  ngempit: "Ngempit (Belanja)",
-  klinik: "Klinik / Berobat",
-  toko_bangunan: "Toko Bangunan",
-  atm_bank: "ATM / Bank",
-  tugas: "Tugas Kantor",
-  lainnya: "Keperluan Lain",
-};
+export const KEPERLUAN_OPTIONS: PerizinanSantriKeperluanOptions[] =
+  KEPERLUAN_ITEMS.map((item) => item.value);
+
+export const KEPERLUAN_LABELS: Record<PerizinanSantriKeperluanOptions, string> =
+  KEPERLUAN_ITEMS.reduce((acc, item) => {
+    acc[item.value] = item.label;
+    return acc;
+  }, {} as Record<PerizinanSantriKeperluanOptions, string>);
 
 export const STATUS_LABELS: Record<PerizinanSantriStatusOptions, string> = {
   keluar: "Di Luar",
   kembali: "Kembali",
 };
-
-export const KEPERLUAN_OPTIONS: PerizinanSantriKeperluanOptions[] = [
-  "ngempit",
-  "klinik",
-  "toko_bangunan",
-  "atm_bank",
-  "tugas",
-  "lainnya",
-];
 
 export const getKeperluanLabel = (
   keperluan?: PerizinanSantriKeperluanOptions | string | null
