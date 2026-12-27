@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "tibkam1745",
-  "version": "1.8.0",
+  "version": "1.8.1",
   "identifier": "com.tibkam1745",
   "build": {
     "frontendDist": "../dist",
@@ -40,7 +40,6 @@
     ],
     "resources": {
       "bin/pocketbase.exe": "bin/pocketbase.exe",
-      "bin/koleksi_awal.db": "bin/koleksi_awal.db",
       "bin/printer_service.exe": "bin/printer_service.exe",
       "bin/photo_processor.exe": "bin/photo_processor.exe",
       "../pb_migrations/*": "pb_migrations/",

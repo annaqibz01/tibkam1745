@@ -6,7 +6,7 @@
 tibkam1745/
   src/                     # React 19 + TypeScript + Tailwind CSS frontend
   src-tauri/               # Tauri v2 Rust host (com.tibkam1745)
-    bin/                   # Gitignored local binaries (pocketbase.exe, koleksi_awal.db, sidecars)
+    bin/                   # Gitignored local binaries (pocketbase.exe, sidecars)
   sidecars/
     printer-service/       # Stdlib-only Go 1.26 Win32 GDI/winspool print sidecar
     photo-processor/       # Stdlib-only Go 1.26 image worker pool sidecar
@@ -19,7 +19,7 @@ tibkam1745/
   UI_RULES.md              # UI design system & Indonesian copy guidelines
 ```
 
-- `src-tauri/bin/` holds `pocketbase.exe` and `koleksi_awal.db` bundled via `bundle.resources` (not `externalBin`; no target-triple suffixes) `[ENFORCED]`.
+- `src-tauri/bin/` holds `pocketbase.exe` and Go sidecars bundled via `bundle.resources` (not `externalBin`; no target-triple suffixes); `data.db` is initialized by PocketBase migrations with first-boot conditional admin seeding in `src-tauri/src/services/seed_admin.rs` `[ENFORCED]`.
 
 ## Layer Boundaries (Acyclic)
 
