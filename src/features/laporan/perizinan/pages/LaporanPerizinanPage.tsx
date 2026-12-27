@@ -13,6 +13,8 @@ export const LaporanPerizinanPage: React.FC = () => {
     setStartDate,
     endDate,
     setEndDate,
+    periodLabel,
+    hijriNotice,
     statusFilter,
     setStatusFilter,
     keperluanFilter,
@@ -22,8 +24,6 @@ export const LaporanPerizinanPage: React.FC = () => {
     domisiliOptions,
     searchQuery,
     setSearchQuery,
-    hasActiveFilters,
-    handleResetFilters,
     page,
     setPage,
     perPage,
@@ -44,6 +44,7 @@ export const LaporanPerizinanPage: React.FC = () => {
       <PerizinanLaporanHeader
         startDate={startDate}
         endDate={endDate}
+        periodLabel={periodLabel}
         totalItems={totalItems}
         isLoading={isLoading}
         isExporting={isExporting}
@@ -57,6 +58,7 @@ export const LaporanPerizinanPage: React.FC = () => {
         onChangeStartDate={setStartDate}
         endDate={endDate}
         onChangeEndDate={setEndDate}
+        hijriNotice={hijriNotice}
         statusFilter={statusFilter}
         onChangeStatusFilter={setStatusFilter}
         keperluanFilter={keperluanFilter}
@@ -66,8 +68,6 @@ export const LaporanPerizinanPage: React.FC = () => {
         domisiliOptions={domisiliOptions}
         searchQuery={searchQuery}
         onChangeSearchQuery={setSearchQuery}
-        hasActiveFilters={hasActiveFilters}
-        onResetFilters={handleResetFilters}
         onRefresh={onRefresh}
         isLoading={isLoading}
       />

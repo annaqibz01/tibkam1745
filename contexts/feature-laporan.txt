@@ -14,6 +14,7 @@
 - `src/features/laporan/perizinan/pages/LaporanPerizinanPage.tsx`
 - `src/features/laporan/perizinan/types.ts`
 - `src/features/laporan/perizinan/utils/exportPerizinanExcel.ts`
+- `src/features/laporan/perizinan/utils/hijriMonthRange.ts`
 - `src/features/laporan/perizinan/utils/sheets/detailSheet.ts`
 - `src/features/laporan/perizinan/utils/sheets/summarySheet.ts`
 - `src/features/laporan/rambut/components/LaporanHeader.tsx`
@@ -471,13 +472,19 @@ import { PageHeader, StatusBadge } from "@/components/shared";
 interface PerizinanLaporanHeaderProps {
   startDate: string;
   endDate: string;
+  periodLabel?: string;
   totalItems: number;
   isLoading: boolean;
   isExporting: boolean;
   onExportExcel: () => void;
 }
 
-const getPeriodBadgeText = (startDate: string, endDate: string): string => {
+const getPeriodBadgeText = (
+  startDate: string,
+  endDate: string,
+  periodLabel?: string
+): string => {
+  if (periodLabel) return periodLabel;
   if (startDate && endDate) return `${startDate} s.d. ${endDate}`;
   if (startDate) return `Mulai ${startDate}`;
   if (endDate) return `Sampai ${endDate}`;
@@ -487,6 +494,7 @@ const getPeriodBadgeText = (startDate: string, endDate: string): string => {
 export const PerizinanLaporanHeader: React.FC<PerizinanLaporanHeaderProps> = ({
   startDate,
   endDate,
+  periodLabel,
   totalItems,
   isLoading,
   isExporting,
@@ -500,7 +508,7 @@ export const PerizinanLaporanHeader: React.FC<PerizinanLaporanHeaderProps> = ({
       badgeLabel="Rekapitulasi Laporan"
       statusBadge={
         <StatusBadge variant={totalItems > 0 ? "success" : "neutral"} dot>
-          {getPeriodBadgeText(startDate, endDate)}
+          {getPeriodBadgeText(startDate, endDate, periodLabel)}
         </StatusBadge>
       }
       title={
@@ -820,8 +828,13 @@ export const PerizinanLaporanTable: React.FC<PerizinanLaporanTableProps> = ({
 ```tsx
 // src/features/laporan/perizinan/components/PerizinanLaporanToolbar.tsx
 import React from "react";
-import { CalendarDays, Filter, Layers, MapPin, RotateCcw } from "lucide-react";
-import { BaseToolbar, GlassDropdown, type DropdownOption } from "@/components/shared";
+import { AlertCircle, Filter, Layers, MapPin } from "lucide-react";
+import {
+  BaseToolbar,
+  CustomDatePickerHijriyah,
+  GlassDropdown,
+  type DropdownOption,
+} from "@/components/shared";
 import {
   KEPERLUAN_OPTIONS,
   getKeperluanLabel,
@@ -834,6 +847,7 @@ interface PerizinanLaporanToolbarProps {
   onChangeStartDate: (val: string) => void;
   endDate: string;
   onChangeEndDate: (val: string) => void;
+  hijriNotice?: string;
   statusFilter: PerizinanStatusFilter;
   onChangeStatusFilter: (val: PerizinanStatusFilter) => void;
   keperluanFilter: PerizinanKeperluanFilter;
@@ -843,8 +857,6 @@ interface PerizinanLaporanToolbarProps {
   domisiliOptions: string[];
   searchQuery: string;
   onChangeSearchQuery: (val: string) => void;
-  hasActiveFilters: boolean;
-  onResetFilters: () => void;
   onRefresh: () => void;
   isLoading: boolean;
 }
@@ -868,6 +880,7 @@ export const PerizinanLaporanToolbar: React.FC<PerizinanLaporanToolbarProps> = (
   onChangeStartDate,
   endDate,
   onChangeEndDate,
+  hijriNotice,
   statusFilter,
   onChangeStatusFilter,
   keperluanFilter,
@@ -877,8 +890,6 @@ export const PerizinanLaporanToolbar: React.FC<PerizinanLaporanToolbarProps> = (
   domisiliOptions,
   searchQuery,
   onChangeSearchQuery,
-  hasActiveFilters,
-  onResetFilters,
   onRefresh,
   isLoading,
 }) => {
@@ -888,79 +899,80 @@ export const PerizinanLaporanToolbar: React.FC<PerizinanLaporanToolbarProps> = (
   ];
 
   return (
-    <BaseToolbar
-      search={searchQuery}
-      onSearchChange={onChangeSearchQuery}
-      placeholder="Cari ID PPS, nama santri, keterangan, atau petugas..."
-      onRefresh={onRefresh}
-      isLoading={isLoading}
-      searchIconColorClass="text-zinc-500"
-    >
-      {/* Rentang Tanggal Masehi */}
-      <div className="inline-flex items-center gap-1.5 h-9 px-2.5 rounded-lg border border-zinc-800 bg-zinc-950/80 text-xs text-zinc-300">
-        <CalendarDays className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
-        <input
-          type="date"
-          aria-label="Tanggal mulai"
-          value={startDate}
-          onChange={(e) => onChangeStartDate(e.target.value)}
-          className="bg-transparent text-xs font-mono tabular-nums text-zinc-200 focus:outline-none [color-scheme:dark]"
+    <div className="space-y-2">
+      <BaseToolbar
+        search={searchQuery}
+        onSearchChange={onChangeSearchQuery}
+        placeholder="Cari ID PPS, nama santri, keterangan, atau petugas..."
+        onRefresh={onRefresh}
+        isLoading={isLoading}
+        searchIconColorClass="text-zinc-500"
+      >
+        {/* Rentang Tanggal Hijriyah */}
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 shrink-0">
+          <div className="w-full sm:w-[170px]" aria-label="Tanggal Mulai">
+            <CustomDatePickerHijriyah
+              value={startDate}
+              onChange={onChangeStartDate}
+              placeholder="Tanggal Mulai"
+            />
+          </div>
+          <span className="text-zinc-500 text-[11px] font-medium px-0.5 select-none">
+            s.d.
+          </span>
+          <div className="w-full sm:w-[170px]" aria-label="Tanggal Akhir">
+            <CustomDatePickerHijriyah
+              value={endDate}
+              onChange={onChangeEndDate}
+              placeholder="Tanggal Akhir"
+            />
+          </div>
+        </div>
+
+        {/* Filter Status */}
+        <GlassDropdown
+          value={statusFilter}
+          onChange={(val) => onChangeStatusFilter(val as PerizinanStatusFilter)}
+          options={statusOptions}
+          defaultLabel="Semua Status"
+          icon={<Filter className="w-3.5 h-3.5 text-zinc-400" />}
+          activeColorClass="border-zinc-700 bg-zinc-800 text-white"
+          minWidthClass="min-w-[140px]"
         />
-        <span className="text-zinc-500 text-[11px]">s.d.</span>
-        <input
-          type="date"
-          aria-label="Tanggal akhir"
-          value={endDate}
-          onChange={(e) => onChangeEndDate(e.target.value)}
-          className="bg-transparent text-xs font-mono tabular-nums text-zinc-200 focus:outline-none [color-scheme:dark]"
+
+        {/* Filter Keperluan */}
+        <GlassDropdown
+          value={keperluanFilter}
+          onChange={(val) => onChangeKeperluanFilter(val as PerizinanKeperluanFilter)}
+          options={keperluanDropdownOptions}
+          defaultLabel="Semua Keperluan"
+          icon={<Layers className="w-3.5 h-3.5 text-zinc-400" />}
+          activeColorClass="border-zinc-700 bg-zinc-800 text-white"
+          minWidthClass="min-w-[165px]"
         />
-      </div>
 
-      {/* Filter Status */}
-      <GlassDropdown
-        value={statusFilter}
-        onChange={(val) => onChangeStatusFilter(val as PerizinanStatusFilter)}
-        options={statusOptions}
-        defaultLabel="Semua Status"
-        icon={<Filter className="w-3.5 h-3.5 text-zinc-400" />}
-        activeColorClass="border-zinc-700 bg-zinc-800 text-white"
-        minWidthClass="min-w-[140px]"
-      />
+        {/* Filter Domisili */}
+        <GlassDropdown
+          value={domisiliFilter}
+          onChange={onChangeDomisiliFilter}
+          options={domisiliDropdownOptions}
+          defaultLabel="Semua Domisili"
+          icon={<MapPin className="w-3.5 h-3.5 text-zinc-400" />}
+          activeColorClass="border-zinc-700 bg-zinc-800 text-white"
+          minWidthClass="min-w-[150px]"
+        />
+      </BaseToolbar>
 
-      {/* Filter Keperluan */}
-      <GlassDropdown
-        value={keperluanFilter}
-        onChange={(val) => onChangeKeperluanFilter(val as PerizinanKeperluanFilter)}
-        options={keperluanDropdownOptions}
-        defaultLabel="Semua Keperluan"
-        icon={<Layers className="w-3.5 h-3.5 text-zinc-400" />}
-        activeColorClass="border-zinc-700 bg-zinc-800 text-white"
-        minWidthClass="min-w-[165px]"
-      />
-
-      {/* Filter Domisili */}
-      <GlassDropdown
-        value={domisiliFilter}
-        onChange={onChangeDomisiliFilter}
-        options={domisiliDropdownOptions}
-        defaultLabel="Semua Domisili"
-        icon={<MapPin className="w-3.5 h-3.5 text-zinc-400" />}
-        activeColorClass="border-zinc-700 bg-zinc-800 text-white"
-        minWidthClass="min-w-[150px]"
-      />
-
-      {/* Reset Filter */}
-      {hasActiveFilters && (
-        <button
-          type="button"
-          onClick={onResetFilters}
-          className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium transition-colors focus:outline-none focus:ring-1 focus:ring-indigo-500 select-none"
+      {hijriNotice && (
+        <div
+          role="status"
+          className="flex items-center gap-2 px-3 py-2 rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-300 text-xs font-sans"
         >
-          <RotateCcw className="w-3.5 h-3.5" />
-          <span>Reset Filter</span>
-        </button>
+          <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+          <span>{hijriNotice}</span>
+        </div>
       )}
-    </BaseToolbar>
+    </div>
   );
 };
 ```
@@ -968,14 +980,19 @@ export const PerizinanLaporanToolbar: React.FC<PerizinanLaporanToolbarProps> = (
 ### `src/features/laporan/perizinan/hooks/useLaporanPerizinan.ts`
 ```typescript
 // src/features/laporan/perizinan/hooks/useLaporanPerizinan.ts
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { pb } from "@/lib/pocketbase";
 import { useToast } from "@/context/ToastContext";
 import { parsePocketBaseError } from "@/utils/errorHandler";
 import { exportPerizinanToExcel } from "../utils/exportPerizinanExcel";
 import {
-  extractIsoDate,
+  extractLocalDateYmd,
+  fetchCurrentHijriMonthRange,
+  formatLocalDateYmd,
+  type HijriMonthRange,
+} from "../utils/hijriMonthRange";
+import {
   formatPetugasName,
   type PerizinanKeperluanFilter,
   type PerizinanLaporanExpanded,
@@ -984,12 +1001,16 @@ import {
 } from "../types";
 
 const PER_PAGE = 15;
+const HIJRI_MISSING_NOTICE =
+  "Data kalender Hijriyah untuk hari ini belum tersedia. Menampilkan seluruh rentang tanggal.";
 
 export function useLaporanPerizinan() {
   const { showSuccess, showError } = useToast();
+  const todayYmd = useMemo(() => formatLocalDateYmd(new Date()), []);
+  const hasInitializedRangeRef = useRef(false);
 
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
+  const [startDate, setStartDateState] = useState("");
+  const [endDate, setEndDateState] = useState("");
   const [statusFilter, setStatusFilter] = useState<PerizinanStatusFilter>("all");
   const [keperluanFilter, setKeperluanFilter] =
     useState<PerizinanKeperluanFilter>("all");
@@ -997,6 +1018,50 @@ export function useLaporanPerizinan() {
   const [searchQuery, setSearchQuery] = useState("");
   const [page, setPage] = useState(1);
   const [isExporting, setIsExporting] = useState(false);
+
+  const hijriRangeQuery = useQuery<HijriMonthRange | null>({
+    queryKey: ["laporan-perizinan-current-hijri-month", todayYmd],
+    queryFn: () => fetchCurrentHijriMonthRange(),
+    staleTime: 1000 * 60 * 60,
+  });
+
+  useEffect(() => {
+    if (hasInitializedRangeRef.current || !hijriRangeQuery.isFetched) return;
+    hasInitializedRangeRef.current = true;
+    if (hijriRangeQuery.data) {
+      setStartDateState(hijriRangeQuery.data.startDate);
+      setEndDateState(hijriRangeQuery.data.endDate);
+    }
+  }, [hijriRangeQuery.isFetched, hijriRangeQuery.data]);
+
+  const setStartDate = (val: string) => {
+    hasInitializedRangeRef.current = true;
+    setStartDateState(val);
+  };
+
+  const setEndDate = (val: string) => {
+    hasInitializedRangeRef.current = true;
+    setEndDateState(val);
+  };
+
+  const defaultHijriRange = hijriRangeQuery.data ?? null;
+  const isWaitingForInitialRange =
+    hijriRangeQuery.isLoading && !hasInitializedRangeRef.current;
+
+  const isDefaultHijriMonthActive = Boolean(
+    defaultHijriRange &&
+      startDate === defaultHijriRange.startDate &&
+      endDate === defaultHijriRange.endDate
+  );
+
+  const periodLabel = isDefaultHijriMonthActive
+    ? defaultHijriRange?.label ?? ""
+    : "";
+
+  const hijriNotice =
+    hijriRangeQuery.isFetched && !defaultHijriRange
+      ? HIJRI_MISSING_NOTICE
+      : "";
 
   const query = useQuery<PerizinanLaporanExpanded[], Error>({
     queryKey: ["laporan-perizinan-list"],
@@ -1037,10 +1102,11 @@ export function useLaporanPerizinan() {
   }, [rawRecords]);
 
   const filteredRecords = useMemo(() => {
+    if (isWaitingForInitialRange) return [];
     const q = searchQuery.trim().toLowerCase();
 
     return rawRecords.filter((rec) => {
-      const recDate = extractIsoDate(rec.tanggal_masehi);
+      const recDate = extractLocalDateYmd(rec.tanggal_masehi);
       if (startDate && (!recDate || recDate < startDate)) return false;
       if (endDate && (!recDate || recDate > endDate)) return false;
       if (statusFilter !== "all" && rec.status !== statusFilter) return false;
@@ -1072,6 +1138,7 @@ export function useLaporanPerizinan() {
       return true;
     });
   }, [
+    isWaitingForInitialRange,
     rawRecords,
     startDate,
     endDate,
@@ -1117,25 +1184,6 @@ export function useLaporanPerizinan() {
     return filteredRecords.slice(startIdx, startIdx + PER_PAGE);
   }, [filteredRecords, safePage]);
 
-  const hasActiveFilters = Boolean(
-    startDate ||
-      endDate ||
-      statusFilter !== "all" ||
-      keperluanFilter !== "all" ||
-      domisiliFilter !== "all" ||
-      searchQuery.trim()
-  );
-
-  const handleResetFilters = () => {
-    setStartDate("");
-    setEndDate("");
-    setStatusFilter("all");
-    setKeperluanFilter("all");
-    setDomisiliFilter("all");
-    setSearchQuery("");
-    setPage(1);
-  };
-
   const handleExportExcel = async () => {
     if (isExporting || filteredRecords.length === 0) return;
     setIsExporting(true);
@@ -1146,6 +1194,7 @@ export function useLaporanPerizinan() {
         stats,
         startDate,
         endDate,
+        periodLabel,
       });
       showSuccess("File Excel laporan perizinan berhasil diunduh!", "Export Sukses");
     } catch (err) {
@@ -1161,6 +1210,8 @@ export function useLaporanPerizinan() {
     setStartDate,
     endDate,
     setEndDate,
+    periodLabel,
+    hijriNotice,
     statusFilter,
     setStatusFilter,
     keperluanFilter,
@@ -1170,8 +1221,6 @@ export function useLaporanPerizinan() {
     domisiliOptions,
     searchQuery,
     setSearchQuery,
-    hasActiveFilters,
-    handleResetFilters,
     page: safePage,
     setPage,
     perPage: PER_PAGE,
@@ -1180,7 +1229,7 @@ export function useLaporanPerizinan() {
     stats,
     filteredRecords,
     paginatedRecords,
-    isLoading: query.isLoading || query.isFetching,
+    isLoading: query.isLoading || query.isFetching || isWaitingForInitialRange,
     isError: query.isError,
     errorMessage: query.error?.message ?? "",
     isExporting,
@@ -1209,6 +1258,8 @@ export const LaporanPerizinanPage: React.FC = () => {
     setStartDate,
     endDate,
     setEndDate,
+    periodLabel,
+    hijriNotice,
     statusFilter,
     setStatusFilter,
     keperluanFilter,
@@ -1218,8 +1269,6 @@ export const LaporanPerizinanPage: React.FC = () => {
     domisiliOptions,
     searchQuery,
     setSearchQuery,
-    hasActiveFilters,
-    handleResetFilters,
     page,
     setPage,
     perPage,
@@ -1240,6 +1289,7 @@ export const LaporanPerizinanPage: React.FC = () => {
       <PerizinanLaporanHeader
         startDate={startDate}
         endDate={endDate}
+        periodLabel={periodLabel}
         totalItems={totalItems}
         isLoading={isLoading}
         isExporting={isExporting}
@@ -1253,6 +1303,7 @@ export const LaporanPerizinanPage: React.FC = () => {
         onChangeStartDate={setStartDate}
         endDate={endDate}
         onChangeEndDate={setEndDate}
+        hijriNotice={hijriNotice}
         statusFilter={statusFilter}
         onChangeStatusFilter={setStatusFilter}
         keperluanFilter={keperluanFilter}
@@ -1262,8 +1313,6 @@ export const LaporanPerizinanPage: React.FC = () => {
         domisiliOptions={domisiliOptions}
         searchQuery={searchQuery}
         onChangeSearchQuery={setSearchQuery}
-        hasActiveFilters={hasActiveFilters}
-        onResetFilters={handleResetFilters}
         onRefresh={onRefresh}
         isLoading={isLoading}
       />
@@ -1410,9 +1459,18 @@ export interface ExportPerizinanParams {
   stats: PerizinanLaporanStats;
   startDate?: string;
   endDate?: string;
+  periodLabel?: string;
 }
 
-const buildPeriodeLabel = (startDate?: string, endDate?: string): string => {
+const buildPeriodeLabel = (
+  startDate?: string,
+  endDate?: string,
+  periodLabel?: string
+): string => {
+  if (periodLabel && startDate && endDate) {
+    return `${periodLabel} (${startDate} s.d. ${endDate})`;
+  }
+  if (periodLabel) return periodLabel;
   if (startDate && endDate) return `${startDate} s.d. ${endDate}`;
   if (startDate) return `Mulai ${startDate}`;
   if (endDate) return `Sampai ${endDate}`;
@@ -1432,6 +1490,7 @@ export const exportPerizinanToExcel = async ({
   stats,
   startDate,
   endDate,
+  periodLabel,
 }: ExportPerizinanParams): Promise<void> => {
   if (records.length === 0) {
     throw new Error("Tidak ada data perizinan untuk diekspor.");
@@ -1441,7 +1500,7 @@ export const exportPerizinanToExcel = async ({
   workbook.creator = "Pondok Pesantren Sidogiri - TIBKAM 1745";
   workbook.created = new Date();
 
-  const periodeLabel = buildPeriodeLabel(startDate, endDate);
+  const periodeLabel = buildPeriodeLabel(startDate, endDate, periodLabel);
   const todayMasehi = new Date().toLocaleDateString("id-ID", {
     day: "numeric",
     month: "long",
@@ -1458,6 +1517,141 @@ export const exportPerizinanToExcel = async ({
   const suffix = sanitizeFileName(buildFileSuffix(startDate, endDate));
   saveAs(new Blob([buffer]), `Laporan_Perizinan_${suffix}.xlsx`);
 };
+```
+
+### `src/features/laporan/perizinan/utils/hijriMonthRange.ts`
+```typescript
+// src/features/laporan/perizinan/utils/hijriMonthRange.ts
+import { pb } from "@/lib/pocketbase";
+import { fetchHijriByDate } from "@/features/kalender/hooks/useKalenderHijriyah";
+import type { KalenderHijriyahResponse } from "@/types/pocketbase-types";
+
+export interface HijriMonthRange {
+  startDate: string;
+  endDate: string;
+  label: string;
+  tahunHijri: number;
+  bulanHijriAngka: number;
+  bulanHijriNama: string;
+}
+
+const BARE_YMD_REGEX = /^(\d{4}-\d{2}-\d{2})$/;
+
+/**
+ * Formats a Date into local YYYY-MM-DD without UTC offset shifting.
+ */
+export function formatLocalDateYmd(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+/**
+ * Extracts a local YYYY-MM-DD string from a bare date or ISO/PocketBase timestamp.
+ * Bare YYYY-MM-DD strings are returned directly to avoid timezone drift.
+ */
+export function extractLocalDateYmd(value?: string | null): string {
+  if (!value) return "";
+  const trimmed = value.trim();
+  if (!trimmed) return "";
+
+  const bareMatch = BARE_YMD_REGEX.exec(trimmed);
+  if (bareMatch) return bareMatch[1];
+
+  const parsed = new Date(trimmed);
+  if (Number.isNaN(parsed.getTime())) {
+    const fallbackMatch = /^(\d{4}-\d{2}-\d{2})/.exec(trimmed);
+    return fallbackMatch ? fallbackMatch[1] : "";
+  }
+
+  return formatLocalDateYmd(parsed);
+}
+
+/**
+ * Derives the start/end local dates and Indonesian display label for the
+ * Hijri month containing `todayRecord` strictly from `kalender_hijriyah` records.
+ * Returns null if required data is missing.
+ */
+export function resolveHijriMonthRangeFromRecords(
+  todayRecord: KalenderHijriyahResponse | null,
+  monthRecords: KalenderHijriyahResponse[]
+): HijriMonthRange | null {
+  if (
+    !todayRecord ||
+    typeof todayRecord.tahun_hijri !== "number" ||
+    typeof todayRecord.bulan_hijri_angka !== "number"
+  ) {
+    return null;
+  }
+
+  const tahunHijri = todayRecord.tahun_hijri;
+  const bulanHijriAngka = todayRecord.bulan_hijri_angka;
+
+  const matchingRecords = monthRecords.filter(
+    (rec) =>
+      rec.tahun_hijri === tahunHijri && rec.bulan_hijri_angka === bulanHijriAngka
+  );
+
+  if (matchingRecords.length === 0) return null;
+
+  const sorted = [...matchingRecords].sort((a, b) => {
+    const dayA = typeof a.tanggal_hijri === "number" ? a.tanggal_hijri : Number.POSITIVE_INFINITY;
+    const dayB = typeof b.tanggal_hijri === "number" ? b.tanggal_hijri : Number.POSITIVE_INFINITY;
+    if (dayA !== dayB) return dayA - dayB;
+    return extractLocalDateYmd(a.tanggal_masehi).localeCompare(
+      extractLocalDateYmd(b.tanggal_masehi)
+    );
+  });
+
+  const startDate = extractLocalDateYmd(sorted[0].tanggal_masehi);
+  const endDate = extractLocalDateYmd(sorted[sorted.length - 1].tanggal_masehi);
+  if (!startDate || !endDate) return null;
+
+  const bulanHijriNama =
+    todayRecord.bulan_hijri_nama || sorted[0].bulan_hijri_nama || "";
+  const label = bulanHijriNama
+    ? `${bulanHijriNama} ${tahunHijri} H`
+    : `${bulanHijriAngka}/${tahunHijri} H`;
+
+  return {
+    startDate,
+    endDate,
+    label,
+    tahunHijri,
+    bulanHijriAngka,
+    bulanHijriNama,
+  };
+}
+
+/**
+ * Queries `kalender_hijriyah` for today's local date and resolves the full
+ * Hijri month boundary. Never uses Umm al-Qura or fabricated approximations.
+ */
+export async function fetchCurrentHijriMonthRange(
+  referenceDate: Date = new Date()
+): Promise<HijriMonthRange | null> {
+  const todayRecord = await fetchHijriByDate(referenceDate);
+  if (
+    !todayRecord ||
+    typeof todayRecord.tahun_hijri !== "number" ||
+    typeof todayRecord.bulan_hijri_angka !== "number"
+  ) {
+    return null;
+  }
+
+  try {
+    const monthRecords = await pb
+      .collection("kalender_hijriyah")
+      .getFullList<KalenderHijriyahResponse>({
+        filter: `tahun_hijri = ${todayRecord.tahun_hijri} && bulan_hijri_angka = ${todayRecord.bulan_hijri_angka}`,
+        sort: "tanggal_hijri",
+      });
+    return resolveHijriMonthRangeFromRecords(todayRecord, monthRecords);
+  } catch {
+    return null;
+  }
+}
 ```
 
 ### `src/features/laporan/perizinan/utils/sheets/detailSheet.ts`
