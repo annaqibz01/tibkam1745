@@ -143,6 +143,22 @@ Root: D:\project\tibkam1745
 │   │   │   │       ├── generateBarcode.ts
 │   │   │   │       └── generateChart.ts
 │   │   │   ├── index.ts
+│   │   │   ├── perizinan
+│   │   │   │   ├── components
+│   │   │   │   │   ├── PerizinanLaporanHeader.tsx
+│   │   │   │   │   ├── PerizinanLaporanStats.tsx
+│   │   │   │   │   ├── PerizinanLaporanTable.tsx
+│   │   │   │   │   └── PerizinanLaporanToolbar.tsx
+│   │   │   │   ├── hooks
+│   │   │   │   │   └── useLaporanPerizinan.ts
+│   │   │   │   ├── pages
+│   │   │   │   │   └── LaporanPerizinanPage.tsx
+│   │   │   │   ├── types.ts
+│   │   │   │   └── utils
+│   │   │   │       ├── exportPerizinanExcel.ts
+│   │   │   │       └── sheets
+│   │   │   │           ├── detailSheet.ts
+│   │   │   │           └── summarySheet.ts
 │   │   │   └── rambut
 │   │   │       ├── components
 │   │   │       │   ├── LaporanHeader.tsx

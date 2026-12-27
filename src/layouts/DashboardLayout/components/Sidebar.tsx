@@ -83,7 +83,7 @@ const Sidebar = () => {
       title: "Laporan",
       path: "/laporan",
       icon: FileText,
-      allowedRoles: ["admin", "admin_rambut", "rambut"],
+      allowedRoles: ["admin", "admin_rambut", "rambut", "admin_humas", "humas"],
     },
     {
       title: "Kalender",
