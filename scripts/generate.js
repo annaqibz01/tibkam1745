@@ -186,7 +186,7 @@ export function runIncrementalContext(targetGroupFilter = null) {
 
 /** @param {string} name @returns {string} */
 const toPascal = (name) => name.split(/[^a-zA-Z0-9]+/).filter(Boolean)
-  .map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join('');
+  .map((p) => p.charAt(0).toUpperCase() + (name.startsWith('_') ? p.slice(1).toLowerCase() : p.slice(1))).join('');
 
 /** @param {string} val @returns {string} */
 const toEnumKey = (val) => {
@@ -203,7 +203,7 @@ const SIMPLE_TYPES = {
 
 /** @param {PbField} field @param {string} enumName @returns {{ tsType: string; enumBlock: string | null }} */
 function mapFieldType(field, enumName) {
-  const single = (field.maxSelect ?? 1) === 1;
+  const single = (field.maxSelect ?? 0) <= 1;
   if (field.type in SIMPLE_TYPES) return { tsType: SIMPLE_TYPES[field.type] ?? 'unknown', enumBlock: null };
   if (field.type === 'relation') return { tsType: single ? 'RecordIdString' : 'RecordIdString[]', enumBlock: null };
   if (field.type === 'file') return { tsType: single ? 'FileNameString' : 'FileNameString[]', enumBlock: null };
@@ -259,7 +259,8 @@ export function generateTypesFromCollections(collections) {
       'export type HTMLString = string',
       'export type GeoPoint = { lon: number; lat: number }',
     ].join('\n'),
-    'export type BaseSystemFields<T = unknown> = {\n\tid: RecordIdString\n\tcollectionId: string\n\tcollectionName: Collections\n\texpand?: T\n}',
+    'type ExpandType<T> = unknown extends T\n\t? T extends unknown\n\t\t? { expand?: unknown }\n\t\t: { expand: T }\n\t: { expand: T }',
+    'export type BaseSystemFields<T = unknown> = {\n\tid: RecordIdString\n\tcollectionId: string\n\tcollectionName: Collections\n} & ExpandType<T>',
     'export type AuthSystemFields<T = unknown> = {\n\temail: string\n\temailVisibility: boolean\n\tusername: string\n\tverified: boolean\n} & BaseSystemFields<T>',
     enums.join('\n\n'), records.join('\n\n'), responses.join('\n\n'),
     `export type CollectionRecords = {\n${recMap.join('\n')}\n}`,
