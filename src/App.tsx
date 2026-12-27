@@ -12,6 +12,7 @@ import { KalenderPage as Kalender } from "@/features/kalender";
 import { RambutPage as Rambut } from "@/features/rambut";
 import {
   LaporanRambutPage as LaporanRambut,
+  LaporanPerizinanPage as LaporanPerizinan,
   LaporanCenter,
 } from "@/features/laporan";
 import { PersonilPage as Personil } from "@/features/personil";
@@ -73,7 +74,7 @@ export default function App() {
                   path="/laporan"
                   element={
                     <ProtectedRoute
-                      allowedRoles={["admin", "admin_rambut", "rambut"]}
+                      allowedRoles={["admin", "admin_rambut", "rambut", "admin_humas", "humas"]}
                     >
                       <LaporanCenter />
                     </ProtectedRoute>
@@ -87,6 +88,17 @@ export default function App() {
                       allowedRoles={["admin", "admin_rambut", "rambut"]}
                     >
                       <LaporanRambut />
+                    </ProtectedRoute>
+                  }
+                />
+
+                <Route
+                  path="/laporan/perizinan"
+                  element={
+                    <ProtectedRoute
+                      allowedRoles={["admin", "admin_humas", "humas"]}
+                    >
+                      <LaporanPerizinan />
                     </ProtectedRoute>
                   }
                 />

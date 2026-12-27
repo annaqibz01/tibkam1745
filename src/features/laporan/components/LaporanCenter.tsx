@@ -3,7 +3,7 @@ import React from "react";
 import { Navigate, NavLink } from "react-router-dom";
 import { useAuth } from "@/features/auth";
 import type { UsersRoleOptions } from "@/types/pocketbase-types";
-import { Scissors, type LucideIcon } from "lucide-react";
+import { FileCheck2, Scissors, type LucideIcon } from "lucide-react";
 
 interface LaporanModule {
   id: string;
@@ -23,6 +23,15 @@ const modules: LaporanModule[] = [
     path: "/laporan/rambut",
     icon: Scissors,
     allowedRoles: ["admin", "admin_rambut", "rambut"],
+  },
+  {
+    id: "perizinan",
+    title: "Laporan Perizinan",
+    description:
+      "Rekapitulasi dan ekspor Excel data perizinan keluar-kembali santri.",
+    path: "/laporan/perizinan",
+    icon: FileCheck2,
+    allowedRoles: ["admin", "admin_humas", "humas"],
   },
   // Contoh modul masa depan (Humas):
   // {
