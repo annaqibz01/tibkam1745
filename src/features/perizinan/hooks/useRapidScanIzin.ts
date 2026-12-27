@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { pb } from "@/lib/pocketbase";
+import { useToast } from "@/context/ToastContext";
 import { parsePocketBaseError } from "@/utils/errorHandler";
 import { dapatkanDetailWis } from "@/utils/waktuIstiwa";
 import { toLocalYMD } from "@/utils/dateHelpers";
@@ -48,6 +49,7 @@ function hitungDurasi(startTimeStr: string): string {
 
 export function useRapidScanIzin(isOpen: boolean, _onCloseModal?: () => void) {
   const queryClient = useQueryClient();
+  const { showError } = useToast();
 
   const [enableSound, setEnableSound] = useState(() => {
     return localStorage.getItem(SOUND_STORAGE_KEY) !== "false";
@@ -63,6 +65,7 @@ export function useRapidScanIzin(isOpen: boolean, _onCloseModal?: () => void) {
 
   const [selectedKeperluan, setSelectedKeperluan] = useState<PerizinanSantriKeperluanOptions>("ngempit");
   const [keterangan, setKeterangan] = useState("");
+  const [keteranganError, setKeteranganError] = useState("");
 
   const inputRef = useRef<HTMLInputElement>(null);
   const keteranganInputRef = useRef<HTMLInputElement>(null);
@@ -99,6 +102,7 @@ export function useRapidScanIzin(isOpen: boolean, _onCloseModal?: () => void) {
       setBarcodeInput("");
       setSelectedKeperluan("ngempit");
       setKeterangan("");
+      setKeteranganError("");
     }
   }, [isOpen, focusInput]);
 
@@ -232,6 +236,7 @@ export function useRapidScanIzin(isOpen: boolean, _onCloseModal?: () => void) {
 
       setSelectedKeperluan("ngempit");
       setKeterangan("");
+      setKeteranganError("");
     } catch (err: any) {
       const errMsg = parsePocketBaseError(err) || err.message || "ID PPS tidak terdaftar.";
       setLastResult({ status: "error", message: errMsg });
@@ -243,9 +248,34 @@ export function useRapidScanIzin(isOpen: boolean, _onCloseModal?: () => void) {
     }
   };
 
+  const handleSelectKeperluan = useCallback((next: PerizinanSantriKeperluanOptions) => {
+    setSelectedKeperluan(next);
+    if (next !== "lainnya") {
+      setKeteranganError("");
+    }
+  }, []);
+
+  const handleChangeKeterangan = useCallback((value: string) => {
+    setKeterangan(value);
+    if (value.trim().length > 0) {
+      setKeteranganError("");
+    }
+  }, []);
+
   // Konfirmasi Izin Keluar
   const handleConfirmKeluar = async () => {
     if (!lastResult.santri || isProcessing) return;
+
+    if (selectedKeperluan === "lainnya" && keterangan.trim().length === 0) {
+      const msg = "Keterangan wajib diisi jika keperluan adalah Lain-lain.";
+      setKeteranganError(msg);
+      showError(msg);
+      if (enableSound) playAudioFeedback("error");
+      keteranganInputRef.current?.focus();
+      return;
+    }
+
+    setKeteranganError("");
     setIsProcessing(true);
 
     try {
@@ -308,6 +338,7 @@ export function useRapidScanIzin(isOpen: boolean, _onCloseModal?: () => void) {
 
   const handleCancelForm = () => {
     setLastResult({ status: "idle", message: "" });
+    setKeteranganError("");
     setBarcodeInput("");
     focusInput();
   };
@@ -321,9 +352,10 @@ export function useRapidScanIzin(isOpen: boolean, _onCloseModal?: () => void) {
     wisTimeStr,
     lastResult,
     selectedKeperluan,
-    setSelectedKeperluan,
+    setSelectedKeperluan: handleSelectKeperluan,
     keterangan,
-    setKeterangan,
+    setKeterangan: handleChangeKeterangan,
+    keteranganError,
     inputRef,
     keteranganInputRef,
     focusInput,

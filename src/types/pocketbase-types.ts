@@ -74,10 +74,10 @@ export type PeriodeRambutStatusPeriodeOptions = typeof PeriodeRambutStatusPeriod
 
 export const PerizinanSantriKeperluanOptions = {
 	"ngempit": "ngempit",
-	"klinik": "klinik",
 	"toko_bangunan": "toko_bangunan",
-	"atm_bank": "atm_bank",
-	"tugas": "tugas",
+	"pijet": "pijet",
+	"klinik": "klinik",
+	"keperluan_pondok": "keperluan_pondok",
 	"lainnya": "lainnya",
 } as const
 export type PerizinanSantriKeperluanOptions = typeof PerizinanSantriKeperluanOptions[keyof typeof PerizinanSantriKeperluanOptions]

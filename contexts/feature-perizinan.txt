@@ -593,6 +593,7 @@ interface Props {
   onSelectKeperluan: (k: PerizinanSantriKeperluanOptions) => void;
   keterangan: string;
   onChangeKeterangan: (v: string) => void;
+  keteranganError?: string;
   onConfirmKeluar: () => void;
   onCancelForm: () => void;
   isProcessing: boolean;
@@ -605,6 +606,7 @@ export const PosIzinResultCard: React.FC<Props> = ({
   onSelectKeperluan,
   keterangan,
   onChangeKeterangan,
+  keteranganError,
   onConfirmKeluar,
   onCancelForm,
   isProcessing,
@@ -771,7 +773,11 @@ export const PosIzinResultCard: React.FC<Props> = ({
 
                     <div>
                       <label className="text-xs font-semibold text-zinc-300 block mb-1">
-                        Catatan <span className="text-zinc-500 font-normal text-[11px]">(Opsional):</span>
+                        {selectedKeperluan === "lainnya" ? (
+                          <>Keterangan <span className="text-rose-400">*</span> <span className="text-amber-400/90 font-normal text-[11px]">(Wajib untuk Lain-lain):</span></>
+                        ) : (
+                          <>Catatan <span className="text-zinc-500 font-normal text-[11px]">(Opsional):</span></>
+                        )}
                       </label>
                       <input
                         ref={keteranganInputRef as React.RefObject<HTMLInputElement>}
@@ -779,14 +785,13 @@ export const PosIzinResultCard: React.FC<Props> = ({
                         value={keterangan}
                         onChange={(e) => onChangeKeterangan(e.target.value)}
                         onKeyDown={(e) => {
-                          if (e.key === "Enter") {
-                            e.preventDefault();
-                            onConfirmKeluar();
-                          }
+                          if (e.key === "Enter") { e.preventDefault(); onConfirmKeluar(); }
                         }}
-                        placeholder="Detail toko / tujuan..."
-                        className="w-full h-8 px-2.5 bg-zinc-900 border border-zinc-800 rounded-lg text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-indigo-500 transition-colors"
+                        aria-invalid={Boolean(keteranganError)}
+                        placeholder={selectedKeperluan === "lainnya" ? "Wajib diisi untuk keperluan Lain-lain..." : "Opsional..."}
+                        className={`w-full h-8 px-2.5 bg-zinc-900 border rounded-lg text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none transition-colors ${keteranganError ? "border-rose-500 focus:border-rose-400" : "border-zinc-800 focus:border-indigo-500"}`}
                       />
+                      {keteranganError && <p className="text-[11px] text-rose-400 mt-1">{keteranganError}</p>}
                     </div>
                   </div>
 
@@ -858,7 +863,7 @@ export const PosIzinResultCard: React.FC<Props> = ({
                   <div className="space-y-2.5 bg-zinc-900/60 p-3 rounded-lg border border-zinc-800 text-xs font-mono">
                     <div className="flex items-center justify-between">
                       <span className="text-zinc-400 font-sans">Keperluan:</span>
-                      <span className="font-bold text-white uppercase">{lastResult.activePerizinan?.keperluan}</span>
+                      <span className="font-bold text-white uppercase">{activeKeperluanItem?.label || lastResult.activePerizinan?.keperluan}</span>
                     </div>
 
                     <div className="grid grid-cols-2 gap-2 pt-1.5 border-t border-zinc-800">
@@ -937,6 +942,7 @@ export const RapidScanIzinModal: React.FC<RapidScanIzinModalProps> = ({ isOpen, 
     setSelectedKeperluan,
     keterangan,
     setKeterangan,
+    keteranganError,
     inputRef,
     keteranganInputRef,
     focusInput,
@@ -1059,6 +1065,7 @@ export const RapidScanIzinModal: React.FC<RapidScanIzinModalProps> = ({ isOpen, 
           onSelectKeperluan={setSelectedKeperluan}
           keterangan={keterangan}
           onChangeKeterangan={setKeterangan}
+          keteranganError={keteranganError}
           onConfirmKeluar={handleConfirmKeluar}
           onCancelForm={handleCancelForm}
           isProcessing={isProcessing}
@@ -1578,6 +1585,7 @@ export function usePerizinanPage() {
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { pb } from "@/lib/pocketbase";
+import { useToast } from "@/context/ToastContext";
 import { parsePocketBaseError } from "@/utils/errorHandler";
 import { dapatkanDetailWis } from "@/utils/waktuIstiwa";
 import { toLocalYMD } from "@/utils/dateHelpers";
@@ -1624,6 +1632,7 @@ function hitungDurasi(startTimeStr: string): string {
 
 export function useRapidScanIzin(isOpen: boolean, _onCloseModal?: () => void) {
   const queryClient = useQueryClient();
+  const { showError } = useToast();
 
   const [enableSound, setEnableSound] = useState(() => {
     return localStorage.getItem(SOUND_STORAGE_KEY) !== "false";
@@ -1639,6 +1648,7 @@ export function useRapidScanIzin(isOpen: boolean, _onCloseModal?: () => void) {
 
   const [selectedKeperluan, setSelectedKeperluan] = useState<PerizinanSantriKeperluanOptions>("ngempit");
   const [keterangan, setKeterangan] = useState("");
+  const [keteranganError, setKeteranganError] = useState("");
 
   const inputRef = useRef<HTMLInputElement>(null);
   const keteranganInputRef = useRef<HTMLInputElement>(null);
@@ -1675,6 +1685,7 @@ export function useRapidScanIzin(isOpen: boolean, _onCloseModal?: () => void) {
       setBarcodeInput("");
       setSelectedKeperluan("ngempit");
       setKeterangan("");
+      setKeteranganError("");
     }
   }, [isOpen, focusInput]);
 
@@ -1808,6 +1819,7 @@ export function useRapidScanIzin(isOpen: boolean, _onCloseModal?: () => void) {
 
       setSelectedKeperluan("ngempit");
       setKeterangan("");
+      setKeteranganError("");
     } catch (err: any) {
       const errMsg = parsePocketBaseError(err) || err.message || "ID PPS tidak terdaftar.";
       setLastResult({ status: "error", message: errMsg });
@@ -1819,9 +1831,34 @@ export function useRapidScanIzin(isOpen: boolean, _onCloseModal?: () => void) {
     }
   };
 
+  const handleSelectKeperluan = useCallback((next: PerizinanSantriKeperluanOptions) => {
+    setSelectedKeperluan(next);
+    if (next !== "lainnya") {
+      setKeteranganError("");
+    }
+  }, []);
+
+  const handleChangeKeterangan = useCallback((value: string) => {
+    setKeterangan(value);
+    if (value.trim().length > 0) {
+      setKeteranganError("");
+    }
+  }, []);
+
   // Konfirmasi Izin Keluar
   const handleConfirmKeluar = async () => {
     if (!lastResult.santri || isProcessing) return;
+
+    if (selectedKeperluan === "lainnya" && keterangan.trim().length === 0) {
+      const msg = "Keterangan wajib diisi jika keperluan adalah Lain-lain.";
+      setKeteranganError(msg);
+      showError(msg);
+      if (enableSound) playAudioFeedback("error");
+      keteranganInputRef.current?.focus();
+      return;
+    }
+
+    setKeteranganError("");
     setIsProcessing(true);
 
     try {
@@ -1884,6 +1921,7 @@ export function useRapidScanIzin(isOpen: boolean, _onCloseModal?: () => void) {
 
   const handleCancelForm = () => {
     setLastResult({ status: "idle", message: "" });
+    setKeteranganError("");
     setBarcodeInput("");
     focusInput();
   };
@@ -1897,9 +1935,10 @@ export function useRapidScanIzin(isOpen: boolean, _onCloseModal?: () => void) {
     wisTimeStr,
     lastResult,
     selectedKeperluan,
-    setSelectedKeperluan,
+    setSelectedKeperluan: handleSelectKeperluan,
     keterangan,
-    setKeterangan,
+    setKeterangan: handleChangeKeterangan,
+    keteranganError,
     inputRef,
     keteranganInputRef,
     focusInput,
@@ -2011,37 +2050,37 @@ export interface KeperluanOptionItem {
 export const KEPERLUAN_ITEMS: KeperluanOptionItem[] = [
   {
     value: "ngempit",
-    label: "Ngempit (Belanja)",
+    label: "Ngempit",
     badgeColor: "bg-indigo-500/10 text-indigo-300 border-indigo-500/20",
     hotkey: "1",
-  },
-  {
-    value: "klinik",
-    label: "Klinik / Berobat",
-    badgeColor: "bg-rose-500/10 text-rose-400 border-rose-500/20",
-    hotkey: "2",
   },
   {
     value: "toko_bangunan",
     label: "Toko Bangunan",
     badgeColor: "bg-amber-500/10 text-amber-400 border-amber-500/20",
+    hotkey: "2",
+  },
+  {
+    value: "pijet",
+    label: "Pijet",
+    badgeColor: "bg-cyan-500/10 text-cyan-300 border-cyan-500/20",
     hotkey: "3",
   },
   {
-    value: "atm_bank",
-    label: "ATM / Bank",
-    badgeColor: "bg-indigo-500/10 text-indigo-300 border-indigo-500/20",
+    value: "klinik",
+    label: "Klinik",
+    badgeColor: "bg-rose-500/10 text-rose-400 border-rose-500/20",
     hotkey: "4",
   },
   {
-    value: "tugas",
-    label: "Tugas Kantor",
+    value: "keperluan_pondok",
+    label: "Keperluan Pondok",
     badgeColor: "bg-purple-500/10 text-purple-400 border-purple-500/20",
     hotkey: "5",
   },
   {
     value: "lainnya",
-    label: "Keperluan Lain",
+    label: "Lain-lain",
     badgeColor: "bg-zinc-800 text-zinc-300 border-zinc-700",
     hotkey: "6",
   },

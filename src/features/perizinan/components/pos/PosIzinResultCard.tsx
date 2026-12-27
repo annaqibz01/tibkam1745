@@ -27,6 +27,7 @@ interface Props {
   onSelectKeperluan: (k: PerizinanSantriKeperluanOptions) => void;
   keterangan: string;
   onChangeKeterangan: (v: string) => void;
+  keteranganError?: string;
   onConfirmKeluar: () => void;
   onCancelForm: () => void;
   isProcessing: boolean;
@@ -39,6 +40,7 @@ export const PosIzinResultCard: React.FC<Props> = ({
   onSelectKeperluan,
   keterangan,
   onChangeKeterangan,
+  keteranganError,
   onConfirmKeluar,
   onCancelForm,
   isProcessing,
@@ -205,7 +207,11 @@ export const PosIzinResultCard: React.FC<Props> = ({
 
                     <div>
                       <label className="text-xs font-semibold text-zinc-300 block mb-1">
-                        Catatan <span className="text-zinc-500 font-normal text-[11px]">(Opsional):</span>
+                        {selectedKeperluan === "lainnya" ? (
+                          <>Keterangan <span className="text-rose-400">*</span> <span className="text-amber-400/90 font-normal text-[11px]">(Wajib untuk Lain-lain):</span></>
+                        ) : (
+                          <>Catatan <span className="text-zinc-500 font-normal text-[11px]">(Opsional):</span></>
+                        )}
                       </label>
                       <input
                         ref={keteranganInputRef as React.RefObject<HTMLInputElement>}
@@ -213,14 +219,13 @@ export const PosIzinResultCard: React.FC<Props> = ({
                         value={keterangan}
                         onChange={(e) => onChangeKeterangan(e.target.value)}
                         onKeyDown={(e) => {
-                          if (e.key === "Enter") {
-                            e.preventDefault();
-                            onConfirmKeluar();
-                          }
+                          if (e.key === "Enter") { e.preventDefault(); onConfirmKeluar(); }
                         }}
-                        placeholder="Detail toko / tujuan..."
-                        className="w-full h-8 px-2.5 bg-zinc-900 border border-zinc-800 rounded-lg text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-indigo-500 transition-colors"
+                        aria-invalid={Boolean(keteranganError)}
+                        placeholder={selectedKeperluan === "lainnya" ? "Wajib diisi untuk keperluan Lain-lain..." : "Opsional..."}
+                        className={`w-full h-8 px-2.5 bg-zinc-900 border rounded-lg text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none transition-colors ${keteranganError ? "border-rose-500 focus:border-rose-400" : "border-zinc-800 focus:border-indigo-500"}`}
                       />
+                      {keteranganError && <p className="text-[11px] text-rose-400 mt-1">{keteranganError}</p>}
                     </div>
                   </div>
 
@@ -292,7 +297,7 @@ export const PosIzinResultCard: React.FC<Props> = ({
                   <div className="space-y-2.5 bg-zinc-900/60 p-3 rounded-lg border border-zinc-800 text-xs font-mono">
                     <div className="flex items-center justify-between">
                       <span className="text-zinc-400 font-sans">Keperluan:</span>
-                      <span className="font-bold text-white uppercase">{lastResult.activePerizinan?.keperluan}</span>
+                      <span className="font-bold text-white uppercase">{activeKeperluanItem?.label || lastResult.activePerizinan?.keperluan}</span>
                     </div>
 
                     <div className="grid grid-cols-2 gap-2 pt-1.5 border-t border-zinc-800">
