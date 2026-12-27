@@ -10,6 +10,10 @@ Root: D:\project\tibkam1745
 │       └── 40-sidecars-and-release.md
 ├── .env.example
 ├── .gitattributes
+├── .github
+│   └── workflows
+│       ├── ci.yml
+│       └── release.yml
 ├── .gitignore
 ├── index.html
 ├── LICENSE
@@ -79,10 +83,12 @@ Root: D:\project\tibkam1745
 ├── sidecars
 │   ├── photo-processor
 │   │   ├── go.mod
-│   │   └── main.go
+│   │   ├── main.go
+│   │   └── photo-processor.exe
 │   └── printer-service
 │       ├── go.mod
-│       └── main.go
+│       ├── main.go
+│       └── printer-service.exe
 ├── src
 │   ├── App.tsx
 │   ├── components

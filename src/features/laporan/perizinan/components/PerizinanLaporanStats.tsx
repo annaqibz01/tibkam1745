@@ -32,7 +32,7 @@ export const PerizinanLaporanStats: React.FC<PerizinanLaporanStatsProps> = ({
     {
       title: "Santri Kembali",
       value: stats.kembali.toLocaleString("id-ID"),
-      sub: "Status kembali ke asrama",
+      sub: "Status kembali ke pondok",
       icon: CheckCircle2,
       iconBox: "bg-emerald-500/10 border-emerald-500/20 text-emerald-400",
       dotColor: "bg-emerald-400",

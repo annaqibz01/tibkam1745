@@ -36,6 +36,6 @@ Push-Location -LiteralPath "sidecars\photo-processor"; go vet ./...; gofmt -l .;
 
 ## Top 3 P1 Guardrails Backlog
 
-1. Quiet pre-push/CI workflow running `tsc --noEmit`, `cargo check`/`clippy`, and `go vet ./...` `[TARGET]`.
+1. Quiet pre-push/CI workflow running `tsc --noEmit`, `cargo check`/`clippy`, and `go vet ./...` via `.github/workflows/ci.yml` `[ENFORCED]`.
 2. Strict Tauri CSP, scoped `capabilities/default.json` `windows`, and spawn timeout in `services/printer.rs` `[TARGET]`.
 3. Baseline unit tests for Go sidecars and pure TypeScript utilities (plus evaluating retirement of `automationPlugin()` / `contexts/*.txt`) `[TARGET]`.

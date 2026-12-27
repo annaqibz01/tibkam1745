@@ -17,14 +17,14 @@
 - PocketBase API access-control rules versioned in Git via `pb_migrations/` `[ENFORCED]`.
 - Command-injection and path-traversal validation before spawning sidecars or copying backup paths `[TARGET]`.
 - `.env` ignored by `.gitignore` while keeping `.env.example` trackable `[ENFORCED]`.
-- Automated secret scanning (`gitleaks` or equivalent in CI / pre-commit) `[TARGET]`.
+- Automated secret scanning (`gitleaks` in `.github/workflows/ci.yml`) `[ENFORCED]`.
 
 ## OpenSSF & Supply Chain
 
 - Committed dependency lockfiles: `package-lock.json` and `src-tauri/Cargo.lock` `[ENFORCED]`.
 - Go sidecars are stdlib-only (no external modules or `go.sum` required) `[N/A]`.
 - Pinned toolchain file `rust-toolchain.toml` `[TARGET]`.
-- GitHub Actions CI workflow (`.github/workflows/`) with `permissions: read-all` and SHA-pinned actions `[TARGET]`.
+- GitHub Actions CI workflow (`.github/workflows/ci.yml`) with top-level `permissions: {}` and SHA-pinned actions `[ENFORCED]`.
 - Vulnerability audits (`npm audit`, `cargo audit`, `cargo deny`, `govulncheck`) `[TARGET]`.
 
 ## Host Process Safety

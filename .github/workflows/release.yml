@@ -1,0 +1,218 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing Git tag to build and publish (e.g. v1.8.0)"
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release-windows:
+    name: Build & Publish Windows NSIS Installer
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      POCKETBASE_VERSION: "0.39.5"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve and validate tag vs manifest versions
+        shell: pwsh
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $tag = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME } else { $env:INPUT_TAG }
+          if ([string]::IsNullOrWhiteSpace($tag)) {
+            throw "Release tag could not be determined."
+          }
+          $tag = $tag.Trim()
+          $tagVer = $tag -replace '^v', ''
+          $pkgVer = (Get-Content -LiteralPath "package.json" -Raw | ConvertFrom-Json).version
+          $tauriVer = (Get-Content -LiteralPath "src-tauri/tauri.conf.json" -Raw | ConvertFrom-Json).version
+          $cargoMatch = Select-String -LiteralPath "src-tauri/Cargo.toml" -Pattern '^version\s*=\s*"([^"]+)"' | Select-Object -First 1
+          $cargoVer = if ($cargoMatch) { $cargoMatch.Matches[0].Groups[1].Value } else { "" }
+          Write-Output "tag=$tag (ver=$tagVer) pkg=$pkgVer cargo=$cargoVer tauri=$tauriVer"
+          if ($tagVer -ne $pkgVer -or $tagVer -ne $cargoVer -or $tagVer -ne $tauriVer) {
+            throw "Version mismatch: tag=$tagVer package.json=$pkgVer Cargo.toml=$cargoVer tauri.conf.json=$tauriVer"
+          }
+          "RELEASE_TAG=$tag" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Setup Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version-file: sidecars/printer-service/go.mod
+          cache: false
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Cache Cargo dependencies
+        uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: "src-tauri -> target"
+
+      - name: Install frontend dependencies and typecheck
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          npm ci
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npx tsc --noEmit
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Build Go sidecars
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory -Force -Path "src-tauri/bin" | Out-Null
+
+          Push-Location -LiteralPath "sidecars/printer-service"
+          go build -ldflags="-H windowsgui -s -w" -o "../../src-tauri/bin/printer_service.exe" main.go
+          $rc1 = $LASTEXITCODE
+          Pop-Location
+          if ($rc1 -ne 0) { throw "Failed to build printer_service.exe" }
+
+          Push-Location -LiteralPath "sidecars/photo-processor"
+          go build -ldflags="-H windowsgui -s -w" -o "../../src-tauri/bin/photo_processor.exe" main.go
+          $rc2 = $LASTEXITCODE
+          Pop-Location
+          if ($rc2 -ne 0) { throw "Failed to build photo_processor.exe" }
+
+          foreach ($bin in @("src-tauri/bin/printer_service.exe", "src-tauri/bin/photo_processor.exe")) {
+            $item = Get-Item -LiteralPath $bin -ErrorAction Stop
+            if ($item.Length -le 0) { throw "Built sidecar is empty: $bin" }
+            Write-Output "Built $bin ($($item.Length) bytes)"
+          }
+
+      - name: Download and verify PocketBase binary
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $ver = $env:POCKETBASE_VERSION
+          $zipName = "pocketbase_${ver}_windows_amd64.zip"
+          $baseUrl = "https://github.com/pocketbase/pocketbase/releases/download/v${ver}"
+          $tmpDir = Join-Path $env:RUNNER_TEMP "pocketbase-download"
+          New-Item -ItemType Directory -Force -Path $tmpDir | Out-Null
+          $zipPath = Join-Path $tmpDir $zipName
+          $checksumPath = Join-Path $tmpDir "checksums.txt"
+
+          Invoke-WebRequest -Uri "$baseUrl/$zipName" -OutFile $zipPath -UseBasicParsing -ErrorAction Stop
+          Invoke-WebRequest -Uri "$baseUrl/checksums.txt" -OutFile $checksumPath -UseBasicParsing -ErrorAction Stop
+
+          $line = Select-String -LiteralPath $checksumPath -Pattern ([regex]::Escape($zipName)) | Select-Object -First 1
+          if (-not $line) {
+            throw "Checksum entry for $zipName not found in checksums.txt"
+          }
+          $expectedHash = ($line.Line.Trim() -split '\s+')[0].ToUpperInvariant()
+          $actualHash = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToUpperInvariant()
+          if ($actualHash -ne $expectedHash) {
+            throw "PocketBase SHA-256 mismatch! expected=$expectedHash actual=$actualHash"
+          }
+          Write-Output "PocketBase v$ver SHA-256 verified: $actualHash"
+
+          $extractDir = Join-Path $tmpDir "extracted"
+          Expand-Archive -LiteralPath $zipPath -DestinationPath $extractDir -Force
+          Copy-Item -LiteralPath (Join-Path $extractDir "pocketbase.exe") -Destination "src-tauri/bin/pocketbase.exe" -Force
+          Remove-Item -LiteralPath $tmpDir -Recurse -Force
+          $pbLen = (Get-Item -LiteralPath "src-tauri/bin/pocketbase.exe").Length
+          Write-Output "Installed src-tauri/bin/pocketbase.exe ($pbLen bytes)"
+
+      - name: Restore template database from secret
+        shell: pwsh
+        env:
+          KOLEKSI_AWAL_DB_BASE64: ${{ secrets.KOLEKSI_AWAL_DB_BASE64 }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          if ([string]::IsNullOrWhiteSpace($env:KOLEKSI_AWAL_DB_BASE64)) {
+            throw @"
+          Missing repository secret KOLEKSI_AWAL_DB_BASE64.
+          src-tauri/tauri.conf.json bundles bin/koleksi_awal.db as a required resource.
+          Encode your template database locally in PowerShell and store it in GitHub Actions Secrets:
+            [Convert]::ToBase64String([IO.File]::ReadAllBytes("src-tauri\bin\koleksi_awal.db")) | Set-Clipboard
+          Then create repository secret KOLEKSI_AWAL_DB_BASE64 and re-run this workflow.
+          "@
+          }
+          $bytes = [Convert]::FromBase64String($env:KOLEKSI_AWAL_DB_BASE64.Trim())
+          if ($bytes.Length -le 0) {
+            throw "Decoded KOLEKSI_AWAL_DB_BASE64 is empty."
+          }
+          New-Item -ItemType Directory -Force -Path "src-tauri/bin" | Out-Null
+          [IO.File]::WriteAllBytes((Join-Path (Get-Location) "src-tauri/bin/koleksi_awal.db"), $bytes)
+          Write-Output "Restored src-tauri/bin/koleksi_awal.db ($($bytes.Length) bytes)"
+
+      - name: Build Tauri NSIS installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          npx tauri build --bundles nsis
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $installers = @(Get-ChildItem -LiteralPath "src-tauri/target/release/bundle/nsis" -Filter "*.exe" -File -ErrorAction Stop)
+          if ($installers.Count -eq 0) {
+            throw "No NSIS installer (.exe) was generated."
+          }
+          $installers | ForEach-Object { Write-Output "Installer: $($_.Name) ($($_.Length) bytes)" }
+
+      - name: Generate SHA256SUMS.txt
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $nsisDir = "src-tauri/target/release/bundle/nsis"
+          $installers = @(Get-ChildItem -LiteralPath $nsisDir -Filter "*.exe" -File | Sort-Object Name)
+          $lines = foreach ($f in $installers) {
+            $hash = (Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $($f.Name)"
+          }
+          $sumPath = Join-Path $nsisDir "SHA256SUMS.txt"
+          $lines | Set-Content -LiteralPath $sumPath -Encoding ascii
+          Get-Content -LiteralPath $sumPath
+
+      - name: Publish GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $tag = $env:RELEASE_TAG
+          $nsisDir = "src-tauri/target/release/bundle/nsis"
+          $assets = @(Get-ChildItem -LiteralPath $nsisDir -Filter "*.exe" -File | Select-Object -ExpandProperty FullName)
+          $assets += (Resolve-Path -LiteralPath (Join-Path $nsisDir "SHA256SUMS.txt")).Path
+
+          $null = gh release view $tag 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            Write-Output "Release $tag already exists; uploading assets with --clobber..."
+            gh release upload $tag @assets --clobber
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } else {
+            Write-Output "Creating release $tag..."
+            $createArgs = @("release", "create", $tag) + $assets + @("--title", $tag, "--generate-notes", "--verify-tag")
+            if ($tag -match "-") {
+              $createArgs += "--prerelease"
+            }
+            gh @createArgs
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
