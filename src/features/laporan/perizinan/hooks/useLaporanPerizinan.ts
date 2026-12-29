@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { pb } from "@/lib/pocketbase";
 import { useToast } from "@/context/ToastContext";
 import { parsePocketBaseError } from "@/utils/errorHandler";
+import { sortUniqueStringsId } from "@/utils/naturalSort";
 import { exportPerizinanToExcel } from "../utils/exportPerizinanExcel";
 import {
   extractLocalDateYmd,
@@ -112,12 +113,9 @@ export function useLaporanPerizinan() {
   const rawRecords = useMemo(() => query.data ?? [], [query.data]);
 
   const domisiliOptions = useMemo(() => {
-    const set = new Set<string>();
-    rawRecords.forEach((rec) => {
-      const dom = rec.expand?.santri?.domisili?.trim();
-      if (dom) set.add(dom);
-    });
-    return Array.from(set).sort((a, b) => a.localeCompare(b, "id"));
+    return sortUniqueStringsId(
+      rawRecords.map((rec) => rec.expand?.santri?.domisili)
+    );
   }, [rawRecords]);
 
   const filteredRecords = useMemo(() => {

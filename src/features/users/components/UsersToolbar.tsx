@@ -4,6 +4,8 @@ import { Shield, Activity, Lock } from "lucide-react";
 import { BaseToolbar, GlassDropdown, type DropdownOption } from "@/components/shared";
 import { ROLE_FILTER_OPTIONS, STATUS_OPTIONS } from "@/utils/userHelpers";
 
+import type { LockedManagedRole } from "../hooks/useUsers";
+
 interface UsersToolbarProps {
   searchTerm: string;
   onSearchChange: (value: string) => void;
@@ -13,7 +15,7 @@ interface UsersToolbarProps {
   onStatusFilterChange: (value: string) => void;
   onRefresh: () => void;
   isLoading: boolean;
-  isAdminRambut?: boolean;
+  lockedRole?: LockedManagedRole;
 }
 
 export const UsersToolbar: React.FC<UsersToolbarProps> = ({
@@ -25,7 +27,7 @@ export const UsersToolbar: React.FC<UsersToolbarProps> = ({
   onStatusFilterChange,
   onRefresh,
   isLoading,
-  isAdminRambut = false,
+  lockedRole = null,
 }) => {
   const roleOptions: DropdownOption[] = ROLE_FILTER_OPTIONS.map((r) => ({
     value: r,
@@ -48,12 +50,12 @@ export const UsersToolbar: React.FC<UsersToolbarProps> = ({
     >
       {/* Dropdown Filter Role */}
       <GlassDropdown
-        value={isAdminRambut ? "rambut" : roleFilter}
+        value={lockedRole ?? roleFilter}
         onChange={onRoleFilterChange}
         options={roleOptions}
         defaultLabel="Semua Role"
         icon={
-          isAdminRambut ? (
+          lockedRole ? (
             <Lock className="w-3.5 h-3.5 text-amber-400" />
           ) : (
             <Shield className="w-3.5 h-3.5 text-indigo-400" />
@@ -61,7 +63,7 @@ export const UsersToolbar: React.FC<UsersToolbarProps> = ({
         }
         activeColorClass="border-zinc-700 bg-zinc-800 text-white"
         minWidthClass="min-w-[180px]"
-        disabled={isAdminRambut}
+        disabled={Boolean(lockedRole)}
       />
 
       {/* Dropdown Filter Status */}

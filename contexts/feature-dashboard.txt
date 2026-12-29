@@ -25,7 +25,12 @@ interface AdminStatsGridProps {
 export const AdminStatsGrid: React.FC<AdminStatsGridProps> = ({ users }) => {
   const totalUsers = users.length;
   const activeUsers = users.filter((u) => u.status).length;
-  const adminUsers = users.filter((u) => u.role === 'admin' || u.role === 'admin_rambut').length;
+  const adminUsers = users.filter(
+    (u) =>
+      u.role === 'admin' ||
+      u.role === 'admin_rambut' ||
+      u.role === 'admin_humas'
+  ).length;
   const nonActiveUsers = totalUsers - activeUsers;
 
   const activePercentage = ((activeUsers / (totalUsers || 1)) * 100).toFixed(0);
@@ -203,6 +208,7 @@ export const RecentActivityLog: React.FC<RecentActivityLogProps> = ({ users }) =
 ```tsx
 // src/features/dashboard/components/SantriStatsSummary.tsx
 import { useMemo } from "react";
+import { compareNaturalId } from "@/utils/naturalSort";
 import {
   UserCheck,
   Building2,
@@ -259,7 +265,7 @@ export default function SantriStatsSummary({
     if (!data?.domisiliCounts) return [];
     return Object.entries(data.domisiliCounts)
       .map(([nama, jumlah]) => ({ nama, jumlah }))
-      .sort((a, b) => a.nama.localeCompare(b.nama));
+      .sort((a, b) => compareNaturalId(a.nama, b.nama, "asc"));
   }, [data?.domisiliCounts]);
 
   // Loading Skeleton Kompak

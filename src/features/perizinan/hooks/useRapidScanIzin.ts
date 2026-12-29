@@ -12,7 +12,7 @@ import type {
   KalenderHijriyahResponse,
   PerizinanSantriKeperluanOptions 
 } from "@/types/pocketbase-types";
-import type { PerizinanExpanded } from "../types";
+import { DEFAULT_KEPERLUAN, type PerizinanExpanded } from "../types";
 
 const SCAN_COOLDOWN_SECONDS = 60;
 const SOUND_STORAGE_KEY = "tibkam_pos_izin_sound";
@@ -63,7 +63,7 @@ export function useRapidScanIzin(isOpen: boolean, _onCloseModal?: () => void) {
     message: "",
   });
 
-  const [selectedKeperluan, setSelectedKeperluan] = useState<PerizinanSantriKeperluanOptions>("ngempit");
+  const [selectedKeperluan, setSelectedKeperluan] = useState<PerizinanSantriKeperluanOptions>(DEFAULT_KEPERLUAN);
   const [keterangan, setKeterangan] = useState("");
   const [keteranganError, setKeteranganError] = useState("");
 
@@ -100,7 +100,7 @@ export function useRapidScanIzin(isOpen: boolean, _onCloseModal?: () => void) {
     } else {
       setLastResult({ status: "idle", message: "" });
       setBarcodeInput("");
-      setSelectedKeperluan("ngempit");
+      setSelectedKeperluan(DEFAULT_KEPERLUAN);
       setKeterangan("");
       setKeteranganError("");
     }
@@ -234,7 +234,7 @@ export function useRapidScanIzin(isOpen: boolean, _onCloseModal?: () => void) {
         izinTerakhirHariIni,
       });
 
-      setSelectedKeperluan("ngempit");
+      setSelectedKeperluan(DEFAULT_KEPERLUAN);
       setKeterangan("");
       setKeteranganError("");
     } catch (err: any) {

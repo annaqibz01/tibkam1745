@@ -53,6 +53,7 @@
 - `pb_migrations/1791548258_updated_perizinan_santri.js`
 - `pb_migrations/1791553116_updated_perizinan_santri.js`
 - `pb_migrations/1798386660_updated_perizinan_santri_keperluan.js`
+- `pb_migrations/1798551428_updated_users_admin_humas_and_role_lock.js`
 - `postcss.config.js`
 - `scripts/generate.js`
 - `src/App.tsx`
@@ -83,6 +84,7 @@
 - `src/types/printer.ts`
 - `src/utils/dateHelpers.ts`
 - `src/utils/errorHandler.ts`
+- `src/utils/naturalSort.ts`
 - `src/utils/printer.ts`
 - `src/utils/userHelpers.ts`
 - `src/utils/waktuIstiwa.ts`
@@ -3303,6 +3305,36 @@ migrate((app) => {
 })
 ```
 
+### `pb_migrations/1798551428_updated_users_admin_humas_and_role_lock.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const collection = app.findCollectionByNameOrId("_pb_users_auth_")
+
+  // update collection data
+  unmarshal({
+    "createRule": "@request.auth.role = \"admin\" || (@request.auth.role = \"admin_rambut\" && @request.body.role = \"rambut\") || (@request.auth.role = \"admin_humas\" && @request.body.role = \"humas\")",
+    "listRule": "@request.auth.role = \"admin\" || (@request.auth.role = \"admin_rambut\" && (role = \"rambut\" || id = @request.auth.id)) || (@request.auth.role = \"admin_humas\" && (role = \"humas\" || id = @request.auth.id)) || (@request.auth.id != \"\" && id = @request.auth.id) || (@request.auth.id = \"\" && (@request.query.filter ~ \"username\" || @request.query.filter ~ \"email\"))",
+    "updateRule": "@request.auth.role = \"admin\" || (@request.auth.role = \"admin_rambut\" && role = \"rambut\" && (@request.body.role:isset = false || @request.body.role = \"rambut\")) || (@request.auth.role = \"admin_humas\" && role = \"humas\" && (@request.body.role:isset = false || @request.body.role = \"humas\")) || (id = @request.auth.id && (@request.body.role:isset = false || @request.body.role = role))",
+    "viewRule": "@request.auth.role = \"admin\" || (@request.auth.role = \"admin_rambut\" && (role = \"rambut\" || id = @request.auth.id)) || (@request.auth.role = \"admin_humas\" && (role = \"humas\" || id = @request.auth.id)) || id = @request.auth.id"
+  }, collection)
+
+  return app.save(collection)
+}, (app) => {
+  const collection = app.findCollectionByNameOrId("_pb_users_auth_")
+
+  // update collection data
+  unmarshal({
+    "createRule": "@request.auth.role = \"admin\" || (@request.auth.role = \"admin_rambut\" && @request.body.role = \"rambut\")",
+    "listRule": "@request.auth.role = \"admin\" || \n(@request.auth.role = \"admin_rambut\" && (role = \"rambut\" || id = @request.auth.id)) || \n(@request.auth.id != \"\" && id = @request.auth.id) || \n(@request.auth.id = \"\" && (@request.query.filter ~ \"username\" || @request.query.filter ~ \"email\"))",
+    "updateRule": "@request.auth.role = \"admin\" || (@request.auth.role = \"admin_rambut\" && role = \"rambut\") || id = @request.auth.id",
+    "viewRule": "@request.auth.role = \"admin\" || (@request.auth.role = \"admin_rambut\" && (role = \"rambut\" || id = @request.auth.id)) || id = @request.auth.id"
+  }, collection)
+
+  return app.save(collection)
+})
+```
+
 ### `postcss.config.js`
 ```javascript
 export default {
@@ -3694,7 +3726,7 @@ export default function App() {
                 <Route
                   path="/users"
                   element={
-                    <ProtectedRoute allowedRoles={["admin", "admin_rambut"]}>
+                    <ProtectedRoute allowedRoles={["admin", "admin_rambut", "admin_humas"]}>
                       <Users />
                     </ProtectedRoute>
                   }
@@ -5893,7 +5925,7 @@ const Sidebar = () => {
       title: "Kelola Pengguna",
       path: "/users",
       icon: Users,
-      allowedRoles: ["admin", "admin_rambut"],
+      allowedRoles: ["admin", "admin_rambut", "admin_humas"],
     },
     {
       title: "Personil Tibkam",
@@ -6738,6 +6770,91 @@ export const parsePocketBaseError = (error: any): string => {
   }
 
   return "Gagal memproses permintaan ke server.";
+};
+```
+
+### `src/utils/naturalSort.ts`
+```typescript
+// src/utils/naturalSort.ts
+
+const idNaturalCollator = new Intl.Collator("id", {
+  numeric: true,
+  sensitivity: "base",
+});
+
+const FIVE_DIGIT_ID_RE = /^\d{5}$/;
+const EIGHT_DIGIT_ID_RE = /^\d{8}$/;
+
+export type SortDirection = "asc" | "desc";
+
+export const isEmptySortValue = (
+  value: string | null | undefined
+): boolean => {
+  if (value === null || value === undefined) return true;
+  const trimmed = value.trim();
+  return trimmed === "" || trimmed === "-";
+};
+
+export const compareNaturalId = (
+  a: string | null | undefined,
+  b: string | null | undefined,
+  dir: SortDirection = "asc"
+): number => {
+  const emptyA = isEmptySortValue(a);
+  const emptyB = isEmptySortValue(b);
+
+  if (emptyA && emptyB) return 0;
+  if (emptyA) return 1;
+  if (emptyB) return -1;
+
+  const cmp = idNaturalCollator.compare(a!.trim(), b!.trim());
+  return dir === "desc" ? -cmp : cmp;
+};
+
+export const sortUniqueStringsId = (
+  values: Iterable<string | null | undefined>
+): string[] => {
+  const unique = new Set<string>();
+  for (const value of values) {
+    if (isEmptySortValue(value)) continue;
+    unique.add(value!.trim());
+  }
+  return Array.from(unique).sort((a, b) => compareNaturalId(a, b, "asc"));
+};
+
+const getIdPpsTier = (trimmed: string): 0 | 1 | 2 => {
+  if (FIVE_DIGIT_ID_RE.test(trimmed)) return 0;
+  if (EIGHT_DIGIT_ID_RE.test(trimmed)) return 1;
+  return 2;
+};
+
+export const compareIdPps = (
+  a: string | null | undefined,
+  b: string | null | undefined,
+  dir: SortDirection = "asc"
+): number => {
+  const emptyA = isEmptySortValue(a);
+  const emptyB = isEmptySortValue(b);
+
+  if (emptyA && emptyB) return 0;
+  if (emptyA) return 1;
+  if (emptyB) return -1;
+
+  const trimmedA = a!.trim();
+  const trimmedB = b!.trim();
+  const tierA = getIdPpsTier(trimmedA);
+  const tierB = getIdPpsTier(trimmedB);
+
+  let cmp: number;
+  if (tierA !== tierB) {
+    cmp = tierA - tierB;
+  } else if (tierA === 0 || tierA === 1) {
+    cmp = Number(trimmedA) - Number(trimmedB);
+  } else {
+    cmp = idNaturalCollator.compare(trimmedA, trimmedB);
+  }
+
+  return dir === "desc" ? -cmp : cmp;
 };
 ```
 

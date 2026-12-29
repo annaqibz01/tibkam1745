@@ -3,6 +3,7 @@ import { useState, useMemo, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { pb } from "@/lib/pocketbase";
 import { parseNumericIdPps } from "@/utils/userHelpers";
+import { sortUniqueStringsId } from "@/utils/naturalSort";
 import type { PengurusItem } from "../../components/RambutQueueTable";
 
 export function useRambutPengurusTab(perPage: number = 15) {
@@ -37,7 +38,7 @@ export function useRambutPengurusTab(perPage: number = 15) {
         if (firstChar >= "A" && firstChar <= "Z") set.add(firstChar);
       }
     });
-    return Array.from(set).sort();
+    return sortUniqueStringsId(set);
   }, [rawPengurusData]);
 
   const jabatanOptions = useMemo(() => {
@@ -54,7 +55,7 @@ export function useRambutPengurusTab(perPage: number = 15) {
         }
       }
     });
-    return Array.from(set).sort((a, b) => a.localeCompare(b, "id-ID"));
+    return sortUniqueStringsId(set);
   }, [rawPengurusData]);
 
   const filteredPengurusData = useMemo(() => {

@@ -53,7 +53,7 @@ const Sidebar = () => {
       title: "Kelola Pengguna",
       path: "/users",
       icon: Users,
-      allowedRoles: ["admin", "admin_rambut"],
+      allowedRoles: ["admin", "admin_rambut", "admin_humas"],
     },
     {
       title: "Personil Tibkam",

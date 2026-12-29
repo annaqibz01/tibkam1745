@@ -20,6 +20,10 @@ const getRoleBadgeVariant = (role?: UsersRoleOptions | string): BadgeVariant => 
       return "warning";
     case "rambut":
       return "info";
+    case "admin_humas":
+      return "success";
+    case "humas":
+      return "purple";
     case "umum":
       return "neutral";
     default:

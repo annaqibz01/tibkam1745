@@ -1,12 +1,13 @@
 // src/features/master/hooks/useMaster.ts
-import {
-  useQuery,
-  useMutation,
-  useQueryClient,
-  keepPreviousData,
-} from "@tanstack/react-query";
+import { useMemo } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { pb } from "@/lib/pocketbase";
-import { MasterResponse, MasterRecord } from "@/types/pocketbase-types";
+import type { MasterResponse, MasterRecord } from "@/types/pocketbase-types";
+import {
+  compareIdPps,
+  compareNaturalId,
+  sortUniqueStringsId,
+} from "@/utils/naturalSort";
 
 export interface UseMasterParams {
   page: number;
@@ -27,8 +28,99 @@ export interface UseMasterFilterOptionsParams {
   domisiliFilter?: string;
 }
 
+const MASTER_TABLE_FIELDS = [
+  "id",
+  "id_pps",
+  "nama",
+  "desa",
+  "kecamatan",
+  "kabupaten",
+  "provinsi",
+  "tingkatan",
+  "kelas",
+  "status_domisili",
+  "domisili",
+  "nama_ayah",
+  "nama_ibu",
+  "nama_wali",
+  "kontak_wali",
+  "status_aktif",
+  "alasan_update_status",
+  "keterangan_update_domisi",
+].join(",");
+
+const MASTER_QUERY_KEY = ["master"] as const;
+
+type FilterField =
+  | "status"
+  | "tingkatan"
+  | "kelas"
+  | "status_domisili"
+  | "domisili";
+
+const matchesMasterFilters = (
+  r: MasterResponse,
+  filters: {
+    statusFilter: "all" | "aktif" | "nonaktif";
+    tingkatanFilter: string;
+    kelasFilter: string;
+    statusDomisiliFilter: string;
+    domisiliFilter: string;
+  },
+  skipField?: FilterField
+): boolean => {
+  if (skipField !== "status") {
+    if (filters.statusFilter === "aktif" && !r.status_aktif) return false;
+    if (filters.statusFilter === "nonaktif" && r.status_aktif) return false;
+  }
+  if (skipField !== "tingkatan" && filters.tingkatanFilter !== "all") {
+    if (
+      !r.tingkatan
+        ?.toLowerCase()
+        .includes(filters.tingkatanFilter.toLowerCase())
+    ) {
+      return false;
+    }
+  }
+  if (skipField !== "kelas" && filters.kelasFilter !== "all") {
+    if (!r.kelas?.toLowerCase().includes(filters.kelasFilter.toLowerCase())) {
+      return false;
+    }
+  }
+  if (
+    skipField !== "status_domisili" &&
+    filters.statusDomisiliFilter !== "all"
+  ) {
+    if (r.status_domisili?.trim() !== filters.statusDomisiliFilter) {
+      return false;
+    }
+  }
+  if (skipField !== "domisili" && filters.domisiliFilter !== "all") {
+    if (
+      !r.domisili?.toLowerCase().includes(filters.domisiliFilter.toLowerCase())
+    ) {
+      return false;
+    }
+  }
+  return true;
+};
+
+function useMasterAllRecords() {
+  return useQuery<MasterResponse[]>({
+    queryKey: MASTER_QUERY_KEY,
+    queryFn: async () => {
+      return pb.collection("master").getFullList<MasterResponse>({
+        fields: MASTER_TABLE_FIELDS,
+        batch: 500,
+      });
+    },
+    staleTime: 1000 * 60 * 2,
+  });
+}
+
 /**
- * 🚀 Hook Interdependen: Menghasilkan opsi filter yang saling menyaring secara dinamis (Cascading)
+ * Menghasilkan opsi filter yang saling menyaring secara dinamis (Cascading)
+ * dari cache tunggal Master.
  */
 export function useMasterFilterOptions(params?: UseMasterFilterOptionsParams) {
   const statusFilter = params?.statusFilter || "all";
@@ -37,82 +129,70 @@ export function useMasterFilterOptions(params?: UseMasterFilterOptionsParams) {
   const statusDomisiliFilter = params?.statusDomisiliFilter || "all";
   const domisiliFilter = params?.domisiliFilter || "all";
 
-  return useQuery({
-    queryKey: [
-      "master-filter-options",
+  const query = useMasterAllRecords();
+
+  const data = useMemo(() => {
+    const records = query.data ?? [];
+    const activeFilters = {
       statusFilter,
       tingkatanFilter,
       kelasFilter,
       statusDomisiliFilter,
       domisiliFilter,
-    ],
-    queryFn: async () => {
-      const records = await pb.collection("master").getFullList<MasterResponse>({
-        fields: "status_aktif,tingkatan,kelas,status_domisili,domisili",
-      });
+    };
 
-      // Helper pencocokan kondisi filter silang
-      const matchesFilter = (
-        r: MasterResponse,
-        skipField: "status" | "tingkatan" | "kelas" | "status_domisili" | "domisili"
-      ) => {
-        if (skipField !== "status") {
-          if (statusFilter === "aktif" && !r.status_aktif) return false;
-          if (statusFilter === "nonaktif" && r.status_aktif) return false;
-        }
-        if (skipField !== "tingkatan" && tingkatanFilter !== "all") {
-          if (!r.tingkatan?.toLowerCase().includes(tingkatanFilter.toLowerCase())) return false;
-        }
-        if (skipField !== "kelas" && kelasFilter !== "all") {
-          if (!r.kelas?.toLowerCase().includes(kelasFilter.toLowerCase())) return false;
-        }
-        if (skipField !== "status_domisili" && statusDomisiliFilter !== "all") {
-          if (r.status_domisili?.trim() !== statusDomisiliFilter) return false;
-        }
-        if (skipField !== "domisili" && domisiliFilter !== "all") {
-          if (!r.domisili?.toLowerCase().includes(domisiliFilter.toLowerCase())) return false;
-        }
-        return true;
-      };
+    const tingkatanValues: string[] = [];
+    const kelasValues: string[] = [];
+    const statusDomisiliValues: string[] = [];
+    const domisiliValues: string[] = [];
 
-      const tingkatanSet = new Set<string>();
-      const kelasSet = new Set<string>();
-      const statusDomisiliSet = new Set<string>();
-      const domisiliSet = new Set<string>();
+    for (const r of records) {
+      if (
+        matchesMasterFilters(r, activeFilters, "tingkatan") &&
+        r.tingkatan?.trim()
+      ) {
+        tingkatanValues.push(r.tingkatan.trim());
+      }
+      if (matchesMasterFilters(r, activeFilters, "kelas") && r.kelas?.trim()) {
+        kelasValues.push(r.kelas.trim());
+      }
+      if (
+        matchesMasterFilters(r, activeFilters, "status_domisili") &&
+        r.status_domisili?.trim()
+      ) {
+        statusDomisiliValues.push(r.status_domisili.trim());
+      }
+      if (
+        matchesMasterFilters(r, activeFilters, "domisili") &&
+        r.domisili?.trim()
+      ) {
+        const cleanDom = r.domisili.trim();
+        const upperDom = cleanDom.toUpperCase();
+        if (upperDom !== "PPS" && upperDom !== "LPPS") {
+          domisiliValues.push(cleanDom);
+        }
+      }
+    }
 
-      records.forEach((r) => {
-        // Ekstrak opsi Tingkatan berdasarkan filter aktif lainnya
-        if (matchesFilter(r, "tingkatan") && r.tingkatan?.trim()) {
-          tingkatanSet.add(r.tingkatan.trim());
-        }
-        // Ekstrak opsi Kelas berdasarkan filter aktif lainnya
-        if (matchesFilter(r, "kelas") && r.kelas?.trim()) {
-          kelasSet.add(r.kelas.trim());
-        }
-        // Ekstrak opsi Status Domisili berdasarkan filter aktif lainnya
-        if (matchesFilter(r, "status_domisili") && r.status_domisili?.trim()) {
-          statusDomisiliSet.add(r.status_domisili.trim());
-        }
-        // Ekstrak opsi Kompleks Domisili berdasarkan filter aktif lainnya
-        if (matchesFilter(r, "domisili") && r.domisili?.trim()) {
-          const cleanDom = r.domisili.trim();
-          if (cleanDom.toUpperCase() !== "PPS" && cleanDom.toUpperCase() !== "LPPS") {
-            domisiliSet.add(cleanDom);
-          }
-        }
-      });
+    return {
+      tingkatanOptions: sortUniqueStringsId(tingkatanValues),
+      kelasOptions: sortUniqueStringsId(kelasValues),
+      statusDomisiliOptions: sortUniqueStringsId(statusDomisiliValues),
+      domisiliOptions: sortUniqueStringsId(domisiliValues),
+    };
+  }, [
+    query.data,
+    statusFilter,
+    tingkatanFilter,
+    kelasFilter,
+    statusDomisiliFilter,
+    domisiliFilter,
+  ]);
 
-      return {
-        tingkatanOptions: Array.from(tingkatanSet).sort(),
-        kelasOptions: Array.from(kelasSet).sort((a, b) =>
-          a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" })
-        ),
-        statusDomisiliOptions: Array.from(statusDomisiliSet).sort(),
-        domisiliOptions: Array.from(domisiliSet).sort(),
-      };
-    },
-    staleTime: 1000 * 60 * 2,
-  });
+  return {
+    ...query,
+    data,
+  };
 }
 
 export function useMaster() {
@@ -124,62 +204,69 @@ export function useMaster() {
       perPage,
       search,
       statusFilter,
-      tingkatanFilter,
-      kelasFilter,
-      statusDomisiliFilter,
-      domisiliFilter,
+      tingkatanFilter = "all",
+      kelasFilter = "all",
+      statusDomisiliFilter = "all",
+      domisiliFilter = "all",
     } = params;
 
-    return useQuery({
-      queryKey: [
-        "master",
-        page,
-        perPage,
-        search,
+    const query = useMasterAllRecords();
+
+    const data = useMemo(() => {
+      const records = query.data ?? [];
+      const q = search.trim().toLowerCase();
+      const activeFilters = {
         statusFilter,
         tingkatanFilter,
         kelasFilter,
         statusDomisiliFilter,
         domisiliFilter,
-      ],
-      queryFn: async () => {
-        const filters: string[] = [];
+      };
 
-        if (search) {
-          const escapedSearch = search.replace(/"/g, '\\"');
-          filters.push(`(nama ~ "${escapedSearch}" || id_pps ~ "${escapedSearch}")`);
-        }
+      const filtered = records.filter((r) => {
+        if (!matchesMasterFilters(r, activeFilters)) return false;
+        if (!q) return true;
+        const nama = (r.nama || "").toLowerCase();
+        const idPps = (r.id_pps || "").toLowerCase();
+        return nama.includes(q) || idPps.includes(q);
+      });
 
-        if (statusFilter === "aktif") {
-          filters.push("status_aktif = true");
-        } else if (statusFilter === "nonaktif") {
-          filters.push("status_aktif = false");
-        }
+      const sorted = [...filtered].sort((a, b) => {
+        const idCmp = compareIdPps(a.id_pps, b.id_pps, "asc");
+        if (idCmp !== 0) return idCmp;
+        const nameCmp = compareNaturalId(a.nama, b.nama, "asc");
+        if (nameCmp !== 0) return nameCmp;
+        return a.id.localeCompare(b.id);
+      });
 
-        if (tingkatanFilter && tingkatanFilter !== "all") {
-          filters.push(`tingkatan ~ "${tingkatanFilter}"`);
-        }
+      const totalItems = sorted.length;
+      const totalPages = Math.ceil(totalItems / perPage);
+      const safePage = totalPages > 0 ? Math.min(Math.max(1, page), totalPages) : 1;
+      const start = (safePage - 1) * perPage;
 
-        if (kelasFilter && kelasFilter !== "all") {
-          filters.push(`kelas ~ "${kelasFilter}"`);
-        }
+      return {
+        items: sorted.slice(start, start + perPage),
+        page: safePage,
+        perPage,
+        totalItems,
+        totalPages,
+      };
+    }, [
+      query.data,
+      page,
+      perPage,
+      search,
+      statusFilter,
+      tingkatanFilter,
+      kelasFilter,
+      statusDomisiliFilter,
+      domisiliFilter,
+    ]);
 
-        if (statusDomisiliFilter && statusDomisiliFilter !== "all") {
-          filters.push(`status_domisili = "${statusDomisiliFilter}"`);
-        }
-
-        if (domisiliFilter && domisiliFilter !== "all") {
-          filters.push(`domisili ~ "${domisiliFilter}"`);
-        }
-
-        const filter = filters.length > 0 ? filters.join(" && ") : "";
-
-        return pb.collection("master").getList<MasterResponse>(page, perPage, {
-          filter,
-        });
-      },
-      placeholderData: keepPreviousData,
-    });
+    return {
+      ...query,
+      data,
+    };
   };
 
   const useCreateMaster = () => {
@@ -187,8 +274,7 @@ export function useMaster() {
       mutationFn: (data: Omit<MasterRecord, "id" | "created" | "updated">) =>
         pb.collection("master").create(data),
       onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: ["master"] });
-        queryClient.invalidateQueries({ queryKey: ["master-filter-options"] });
+        queryClient.invalidateQueries({ queryKey: MASTER_QUERY_KEY });
       },
     });
   };
@@ -198,11 +284,11 @@ export function useMaster() {
       mutationFn: ({
         id,
         ...data
-      }: { id: string } & Partial<Omit<MasterRecord, "id" | "created" | "updated">>) =>
-        pb.collection("master").update(id, data),
+      }: { id: string } & Partial<
+        Omit<MasterRecord, "id" | "created" | "updated">
+      >) => pb.collection("master").update(id, data),
       onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: ["master"] });
-        queryClient.invalidateQueries({ queryKey: ["master-filter-options"] });
+        queryClient.invalidateQueries({ queryKey: MASTER_QUERY_KEY });
       },
     });
   };

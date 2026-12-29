@@ -1595,7 +1595,7 @@ import type {
   KalenderHijriyahResponse,
   PerizinanSantriKeperluanOptions
 } from "@/types/pocketbase-types";
-import type { PerizinanExpanded } from "../types";
+import { DEFAULT_KEPERLUAN, type PerizinanExpanded } from "../types";
 
 const SCAN_COOLDOWN_SECONDS = 60;
 const SOUND_STORAGE_KEY = "tibkam_pos_izin_sound";
@@ -1646,7 +1646,7 @@ export function useRapidScanIzin(isOpen: boolean, _onCloseModal?: () => void) {
     message: "",
   });
 
-  const [selectedKeperluan, setSelectedKeperluan] = useState<PerizinanSantriKeperluanOptions>("ngempit");
+  const [selectedKeperluan, setSelectedKeperluan] = useState<PerizinanSantriKeperluanOptions>(DEFAULT_KEPERLUAN);
   const [keterangan, setKeterangan] = useState("");
   const [keteranganError, setKeteranganError] = useState("");
 
@@ -1683,7 +1683,7 @@ export function useRapidScanIzin(isOpen: boolean, _onCloseModal?: () => void) {
     } else {
       setLastResult({ status: "idle", message: "" });
       setBarcodeInput("");
-      setSelectedKeperluan("ngempit");
+      setSelectedKeperluan(DEFAULT_KEPERLUAN);
       setKeterangan("");
       setKeteranganError("");
     }
@@ -1817,7 +1817,7 @@ export function useRapidScanIzin(isOpen: boolean, _onCloseModal?: () => void) {
         izinTerakhirHariIni,
       });
 
-      setSelectedKeperluan("ngempit");
+      setSelectedKeperluan(DEFAULT_KEPERLUAN);
       setKeterangan("");
       setKeteranganError("");
     } catch (err: any) {
@@ -2049,27 +2049,27 @@ export interface KeperluanOptionItem {
 
 export const KEPERLUAN_ITEMS: KeperluanOptionItem[] = [
   {
+    value: "klinik",
+    label: "Klinik",
+    badgeColor: "bg-rose-500/10 text-rose-400 border-rose-500/20",
+    hotkey: "1",
+  },
+  {
     value: "ngempit",
     label: "Ngempit",
     badgeColor: "bg-indigo-500/10 text-indigo-300 border-indigo-500/20",
-    hotkey: "1",
+    hotkey: "2",
   },
   {
     value: "toko_bangunan",
     label: "Toko Bangunan",
     badgeColor: "bg-amber-500/10 text-amber-400 border-amber-500/20",
-    hotkey: "2",
+    hotkey: "3",
   },
   {
     value: "pijet",
     label: "Pijet",
     badgeColor: "bg-cyan-500/10 text-cyan-300 border-cyan-500/20",
-    hotkey: "3",
-  },
-  {
-    value: "klinik",
-    label: "Klinik",
-    badgeColor: "bg-rose-500/10 text-rose-400 border-rose-500/20",
     hotkey: "4",
   },
   {
@@ -2085,6 +2085,9 @@ export const KEPERLUAN_ITEMS: KeperluanOptionItem[] = [
     hotkey: "6",
   },
 ];
+
+export const DEFAULT_KEPERLUAN: PerizinanSantriKeperluanOptions =
+  KEPERLUAN_ITEMS[0].value;
 ```
 
 ### `src/features/perizinan/utils/izinAudio.ts`

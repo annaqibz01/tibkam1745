@@ -53,13 +53,15 @@ const createUserSchema = z
 
 type CreateUserFormValues = z.infer<typeof createUserSchema>;
 
+import type { LockedManagedRole } from "../hooks/useUsers";
+
 interface CreateUserModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: (msg: string) => void;
   onError: (msg: string) => void;
   createUser: ReturnType<typeof useUsers>["createUser"];
-  isAdminRambut?: boolean;
+  lockedRole?: LockedManagedRole;
 }
 
 export default function CreateUserModal({
@@ -68,7 +70,7 @@ export default function CreateUserModal({
   onSuccess,
   onError,
   createUser,
-  isAdminRambut = false,
+  lockedRole = null,
 }: CreateUserModalProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [showPasswordConfirm, setShowPasswordConfirm] = useState(false);
@@ -91,7 +93,7 @@ export default function CreateUserModal({
     defaultValues: {
       name: "",
       username: "",
-      role: isAdminRambut ? "rambut" : "umum",
+      role: lockedRole ?? "umum",
       password: "",
       passwordConfirm: "",
     },
@@ -112,17 +114,17 @@ export default function CreateUserModal({
       reset({
         name: "",
         username: "",
-        role: isAdminRambut ? "rambut" : "umum",
+        role: lockedRole ?? "umum",
         password: "",
         passwordConfirm: "",
       });
       setShowPassword(false);
       setShowPasswordConfirm(false);
       setServerError(null);
-    } else if (isAdminRambut) {
-      setValue("role", "rambut");
+    } else if (lockedRole) {
+      setValue("role", lockedRole);
     }
-  }, [isOpen, reset, isAdminRambut, setValue]);
+  }, [isOpen, reset, lockedRole, setValue]);
 
   const onSubmit = (data: CreateUserFormValues) => {
     setServerError(null);
@@ -130,7 +132,7 @@ export default function CreateUserModal({
       setServerError("Fungsi 'createUser' belum siap.");
       return;
     }
-    const finalRole = isAdminRambut ? "rambut" : (data.role as UsersRoleOptions);
+    const finalRole = lockedRole ?? (data.role as UsersRoleOptions);
     createUser.mutate(
       {
         name: data.name,
@@ -161,17 +163,17 @@ export default function CreateUserModal({
       maxWidth="max-w-xl"
     >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-3.5">
-        {/* Banner Informasi Khusus Admin Rambut */}
-        {isAdminRambut && (
+        {/* Banner Informasi Khusus Admin Terbatas */}
+        {lockedRole && (
           <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs flex items-start gap-2">
             <ShieldAlert className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
             <div>
               <span className="font-bold">Akses Terbatas:</span> Sebagai{" "}
               <code className="text-amber-200 bg-amber-500/20 px-1 py-0.5 rounded font-mono">
-                admin_rambut
+                {lockedRole === "humas" ? "admin_humas" : "admin_rambut"}
               </code>
               , Anda hanya diperbolehkan menambahkan akun petugas ber-role{" "}
-              <span className="font-bold underline">rambut</span>.
+              <span className="font-bold underline">{lockedRole}</span>.
             </div>
           </div>
         )}
@@ -213,9 +215,13 @@ export default function CreateUserModal({
         {/* Custom Role Dropdown */}
         <div>
           <label className="block text-xs font-medium text-zinc-300 mb-1">Role</label>
-          {isAdminRambut ? (
+          {lockedRole ? (
             <div className="w-full h-9 flex items-center justify-between px-3 bg-zinc-900 border border-zinc-800 rounded-lg text-amber-300 text-xs font-semibold select-none cursor-not-allowed">
-              <span className="capitalize">rambut (Petugas Layanan)</span>
+              <span className="capitalize">
+                {lockedRole === "humas"
+                  ? "humas (Petugas Humas)"
+                  : "rambut (Petugas Layanan)"}
+              </span>
               <span className="inline-flex items-center gap-1 text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/30">
                 <Lock className="w-3 h-3 text-amber-400" /> Terkunci
               </span>
@@ -1051,6 +1057,10 @@ const getRoleBadgeVariant = (role?: UsersRoleOptions | string): BadgeVariant => 
       return "warning";
     case "rambut":
       return "info";
+    case "admin_humas":
+      return "success";
+    case "humas":
+      return "purple";
     case "umum":
       return "neutral";
     default:
@@ -1191,6 +1201,8 @@ import { Shield, Activity, Lock } from "lucide-react";
 import { BaseToolbar, GlassDropdown, type DropdownOption } from "@/components/shared";
 import { ROLE_FILTER_OPTIONS, STATUS_OPTIONS } from "@/utils/userHelpers";
 
+import type { LockedManagedRole } from "../hooks/useUsers";
+
 interface UsersToolbarProps {
   searchTerm: string;
   onSearchChange: (value: string) => void;
@@ -1200,7 +1212,7 @@ interface UsersToolbarProps {
   onStatusFilterChange: (value: string) => void;
   onRefresh: () => void;
   isLoading: boolean;
-  isAdminRambut?: boolean;
+  lockedRole?: LockedManagedRole;
 }
 
 export const UsersToolbar: React.FC<UsersToolbarProps> = ({
@@ -1212,7 +1224,7 @@ export const UsersToolbar: React.FC<UsersToolbarProps> = ({
   onStatusFilterChange,
   onRefresh,
   isLoading,
-  isAdminRambut = false,
+  lockedRole = null,
 }) => {
   const roleOptions: DropdownOption[] = ROLE_FILTER_OPTIONS.map((r) => ({
     value: r,
@@ -1235,12 +1247,12 @@ export const UsersToolbar: React.FC<UsersToolbarProps> = ({
     >
       {/* Dropdown Filter Role */}
       <GlassDropdown
-        value={isAdminRambut ? "rambut" : roleFilter}
+        value={lockedRole ?? roleFilter}
         onChange={onRoleFilterChange}
         options={roleOptions}
         defaultLabel="Semua Role"
         icon={
-          isAdminRambut ? (
+          lockedRole ? (
             <Lock className="w-3.5 h-3.5 text-amber-400" />
           ) : (
             <Shield className="w-3.5 h-3.5 text-indigo-400" />
@@ -1248,7 +1260,7 @@ export const UsersToolbar: React.FC<UsersToolbarProps> = ({
         }
         activeColorClass="border-zinc-700 bg-zinc-800 text-white"
         minWidthClass="min-w-[180px]"
-        disabled={isAdminRambut}
+        disabled={Boolean(lockedRole)}
       />
 
       {/* Dropdown Filter Status */}
@@ -1465,14 +1477,21 @@ export function useGetUsers(options?: { enabled?: boolean; filter?: string }) {
   });
 }
 
+export type LockedManagedRole = "rambut" | "humas" | null;
+
 export function useUsers() {
   const { user } = useAuth();
   const currentUser = user as UsersResponse | null;
-  const isAdminRambut = currentUser?.role === "admin_rambut";
+  const lockedRole: LockedManagedRole =
+    currentUser?.role === "admin_rambut"
+      ? "rambut"
+      : currentUser?.role === "admin_humas"
+      ? "humas"
+      : null;
 
-  // 🛡️ Jika login sebagai admin_rambut, paksa query PocketBase hanya mengambil role = "rambut"
+  // Batasi query PocketBase sesuai role pengelola yang didelegasikan
   const getUsers = useGetUsers({
-    filter: isAdminRambut ? 'role = "rambut"' : "",
+    filter: lockedRole ? `role = "${lockedRole}"` : "",
   });
 
   const updateUser = useUpdateUser();
@@ -1488,7 +1507,7 @@ export function useUsers() {
     adminUpdateUser,
     deleteUser,
     currentUser,
-    isAdminRambut,
+    lockedRole,
   };
 }
 ```
@@ -1521,12 +1540,12 @@ import DeleteUserModal from "../components/DeleteUserModal";
 import { Loader2, AlertCircle } from "lucide-react";
 
 const UsersPage = () => {
-  const { getUsers, createUser, adminUpdateUser, deleteUser, getAvatarUrl, isAdminRambut } = useUsers();
+  const { getUsers, createUser, adminUpdateUser, deleteUser, getAvatarUrl, lockedRole } = useUsers();
   const { data: users, isLoading, isError, error, refetch } = getUsers;
   const { showSuccess, showError } = useToast();
 
   const [searchTerm, setSearchTerm] = useState("");
-  const [roleFilter, setRoleFilter] = useState<string>(isAdminRambut ? "rambut" : "Semua Role");
+  const [roleFilter, setRoleFilter] = useState<string>(lockedRole ?? "Semua Role");
   const [statusFilter, setStatusFilter] = useState<string>("Semua Status");
 
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -1543,21 +1562,26 @@ const UsersPage = () => {
         u.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         u.username?.toLowerCase().includes(searchTerm.toLowerCase());
       const matchRole =
-        isAdminRambut ? u.role === "rambut" : roleFilter === "Semua Role" || u.role === roleFilter;
+        lockedRole ? u.role === lockedRole : roleFilter === "Semua Role" || u.role === roleFilter;
       const matchStatus =
         statusFilter === "Semua Status" ||
         (statusFilter === "Aktif" && u.status) ||
         (statusFilter === "Nonaktif" && !u.status);
       return matchSearch && matchRole && matchStatus;
     });
-  }, [users, searchTerm, roleFilter, statusFilter, isAdminRambut]);
+  }, [users, searchTerm, roleFilter, statusFilter, lockedRole]);
 
   const stats = useMemo(() => {
     if (!users) return { total: 0, active: 0, admin: 0 };
     return {
       total: users.length,
       active: users.filter((u) => u.status).length,
-      admin: users.filter((u) => u.role === "admin" || u.role === "admin_rambut").length,
+      admin: users.filter(
+        (u) =>
+          u.role === "admin" ||
+          u.role === "admin_rambut" ||
+          u.role === "admin_humas"
+      ).length,
     };
   }, [users]);
 
@@ -1593,13 +1617,13 @@ const UsersPage = () => {
       <UsersToolbar
         searchTerm={searchTerm}
         onSearchChange={setSearchTerm}
-        roleFilter={isAdminRambut ? "rambut" : roleFilter}
+        roleFilter={lockedRole ?? roleFilter}
         onRoleFilterChange={setRoleFilter}
         statusFilter={statusFilter}
         onStatusFilterChange={setStatusFilter}
         onRefresh={refetch}
         isLoading={isLoading}
-        isAdminRambut={isAdminRambut}
+        lockedRole={lockedRole}
       />
       <UsersTable
         users={filteredUsers}
@@ -1615,7 +1639,7 @@ const UsersPage = () => {
         onSuccess={(msg) => { closeModals(); showSuccess(msg, "Pengguna Dibuat"); refetch(); }}
         onError={(msg) => showError(msg, "Gagal Membuat Pengguna")}
         createUser={createUser}
-        isAdminRambut={isAdminRambut}
+        lockedRole={lockedRole}
       />
       {selectedUser && (
         <EditUserModal
