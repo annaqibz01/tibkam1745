@@ -12,12 +12,11 @@ import { UsersTable } from "../components/UsersTable";
 import CreateUserModal from "../components/CreateUserModal";
 import EditUserModal from "../components/EditUserModal";
 import ResetPasswordModal from "../components/ResetPasswordModal";
-import DeleteUserModal from "../components/DeleteUserModal";
 
 import { Loader2, AlertCircle } from "lucide-react";
 
 const UsersPage = () => {
-  const { getUsers, createUser, adminUpdateUser, deleteUser, getAvatarUrl, lockedRole } = useUsers();
+  const { getUsers, createUser, adminUpdateUser, getAvatarUrl, lockedRole } = useUsers();
   const { data: users, isLoading, isError, error, refetch } = getUsers;
   const { showSuccess, showError } = useToast();
 
@@ -28,7 +27,6 @@ const UsersPage = () => {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showResetPasswordModal, setShowResetPasswordModal] = useState(false);
-  const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [selectedUser, setSelectedUser] = useState<UsersResponse | null>(null);
 
   const filteredUsers = useMemo(() => {
@@ -66,7 +64,6 @@ const UsersPage = () => {
     setShowCreateModal(false);
     setShowEditModal(false);
     setShowResetPasswordModal(false);
-    setShowDeleteModal(false);
   };
 
   if (isLoading) {
@@ -107,7 +104,6 @@ const UsersPage = () => {
         getAvatarUrl={getAvatarUrl}
         onEdit={(u) => { setSelectedUser(u); setShowEditModal(true); }}
         onResetPassword={(u) => { setSelectedUser(u); setShowResetPasswordModal(true); }}
-        onDelete={(u) => { setSelectedUser(u); setShowDeleteModal(true); }}
       />
 
       <CreateUserModal
@@ -137,16 +133,6 @@ const UsersPage = () => {
           onSuccess={(msg) => { closeModals(); showSuccess(msg, "Kata Sandi Direset"); refetch(); }}
           onError={(msg) => showError(msg, "Gagal Reset Sandi")}
           adminUpdateUser={adminUpdateUser}
-        />
-      )}
-      {selectedUser && (
-        <DeleteUserModal
-          isOpen={showDeleteModal}
-          user={selectedUser}
-          onClose={closeModals}
-          onSuccess={(msg) => { closeModals(); showSuccess(msg, "Pengguna Dihapus"); refetch(); }}
-          onError={(msg) => showError(msg, "Gagal Menghapus")}
-          deleteUser={deleteUser}
         />
       )}
     </div>

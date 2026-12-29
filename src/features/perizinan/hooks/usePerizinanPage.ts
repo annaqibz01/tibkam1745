@@ -7,7 +7,7 @@ import {
   calculateStatsHariIni,
   useCheckInIzin,
 } from "./api/usePerizinanApi";
-import type { PerizinanExpanded } from "../types";
+import { KEPERLUAN_ITEMS, type PerizinanExpanded } from "../types";
 import type { PerizinanStatusFilter } from "../components/PerizinanToolbar";
 
 const PER_PAGE = 15;
@@ -50,6 +50,9 @@ export function usePerizinanPage() {
         const nama = item.expand?.santri?.nama?.toLowerCase() || "";
         const idPps = item.id_pps.toLowerCase();
         const keperluan = (item.keperluan || "").toLowerCase();
+        const keperluanLabel = (
+          KEPERLUAN_ITEMS.find((k) => k.value === item.keperluan)?.label || ""
+        ).toLowerCase();
         const keterangan = (item.keterangan || "").toLowerCase();
         const kabupaten = (item.expand?.santri?.kabupaten || "").toLowerCase();
         const domisili = (item.expand?.santri?.domisili || "").toLowerCase();
@@ -58,6 +61,7 @@ export function usePerizinanPage() {
           idPps.includes(q) ||
           nama.includes(q) ||
           keperluan.includes(q) ||
+          keperluanLabel.includes(q) ||
           keterangan.includes(q) ||
           kabupaten.includes(q) ||
           domisili.includes(q)

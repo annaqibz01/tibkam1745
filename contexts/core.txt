@@ -54,6 +54,7 @@
 - `pb_migrations/1791553116_updated_perizinan_santri.js`
 - `pb_migrations/1798386660_updated_perizinan_santri_keperluan.js`
 - `pb_migrations/1798551428_updated_users_admin_humas_and_role_lock.js`
+- `pb_migrations/1798552992_tighten_exact_admin_rules.js`
 - `postcss.config.js`
 - `scripts/generate.js`
 - `src/App.tsx`
@@ -85,6 +86,7 @@
 - `src/utils/dateHelpers.ts`
 - `src/utils/errorHandler.ts`
 - `src/utils/naturalSort.ts`
+- `src/utils/pbFilter.ts`
 - `src/utils/printer.ts`
 - `src/utils/userHelpers.ts`
 - `src/utils/waktuIstiwa.ts`
@@ -3332,6 +3334,38 @@ migrate((app) => {
   }, collection)
 
   return app.save(collection)
+})
+```
+
+### `pb_migrations/1798552992_tighten_exact_admin_rules.js`
+```javascript
+/// <reference path="../pb_data/types.d.ts" />
+migrate((app) => {
+  const usersCollection = app.findCollectionByNameOrId("_pb_users_auth_")
+  unmarshal({
+    "manageRule": "@request.auth.role = \"admin\""
+  }, usersCollection)
+  app.save(usersCollection)
+
+  const masterCollection = app.findCollectionByNameOrId("pbc_437968536")
+  unmarshal({
+    "createRule": "@request.auth.role = \"admin\"",
+    "updateRule": "@request.auth.role = \"admin\""
+  }, masterCollection)
+  return app.save(masterCollection)
+}, (app) => {
+  const usersCollection = app.findCollectionByNameOrId("_pb_users_auth_")
+  unmarshal({
+    "manageRule": "@request.auth.role ~ \"admin\""
+  }, usersCollection)
+  app.save(usersCollection)
+
+  const masterCollection = app.findCollectionByNameOrId("pbc_437968536")
+  unmarshal({
+    "createRule": "@request.auth.role ~ \"admin\"",
+    "updateRule": "@request.auth.role ~ \"admin\""
+  }, masterCollection)
+  return app.save(masterCollection)
 })
 ```
 
@@ -6856,6 +6890,27 @@ export const compareIdPps = (
 
   return dir === "desc" ? -cmp : cmp;
 };
+```
+
+### `src/utils/pbFilter.ts`
+```typescript
+// src/utils/pbFilter.ts
+
+/**
+ * Escapes backslashes and double quotes for safe interpolation inside
+ * double-quoted PocketBase filter string literals.
+ */
+export function escapePbFilterValue(value: string): string {
+  return value.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+}
+
+/**
+ * Builds an inclusive local-day range filter instead of substring matching.
+ */
+export function getLocalDayRangeFilter(field: string, ymd: string): string {
+  const escaped = escapePbFilterValue(ymd);
+  return `${field} >= "${escaped} 00:00:00" && ${field} <= "${escaped} 23:59:59"`;
+}
 ```
 
 ### `src/utils/printer.ts`

@@ -66,9 +66,9 @@ export function useUpdateUser() {
 
         const updatedUser = await pb.collection("users").update<UsersResponse>(id, formData);
 
-        if (pb.authStore.model?.id === id) {
+        if (pb.authStore.record?.id === id) {
           if (password) {
-            const identity = pb.authStore.model.email || pb.authStore.model.username;
+            const identity = pb.authStore.record.email || pb.authStore.record.username;
             if (identity) {
               await pb.collection("users").authWithPassword(identity, password);
             }
@@ -141,9 +141,9 @@ export function useAdminUpdateUser() {
 
         const updatedUser = await pb.collection("users").update<UsersResponse>(id, formData);
 
-        if (pb.authStore.model?.id === id) {
+        if (pb.authStore.record?.id === id) {
           if (password) {
-            const identity = pb.authStore.model.email || pb.authStore.model.username;
+            const identity = pb.authStore.record.email || pb.authStore.record.username;
             if (identity) {
               await pb.collection("users").authWithPassword(identity, password);
             }
@@ -153,23 +153,6 @@ export function useAdminUpdateUser() {
         }
 
         return updatedUser;
-      } catch (error) {
-        throw new Error(parsePocketBaseError(error));
-      }
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["users"] });
-    },
-  });
-}
-
-export function useDeleteUser() {
-  const queryClient = useQueryClient();
-
-  return useMutation<void, Error, string>({
-    mutationFn: async (id) => {
-      try {
-        await pb.collection("users").delete(id);
       } catch (error) {
         throw new Error(parsePocketBaseError(error));
       }
@@ -215,7 +198,6 @@ export function useUsers() {
   const updateUser = useUpdateUser();
   const createUser = useCreateUser();
   const adminUpdateUser = useAdminUpdateUser();
-  const deleteUser = useDeleteUser();
 
   return {
     getAvatarUrl,
@@ -223,7 +205,6 @@ export function useUsers() {
     updateUser,
     createUser,
     adminUpdateUser,
-    deleteUser,
     currentUser,
     lockedRole,
   };

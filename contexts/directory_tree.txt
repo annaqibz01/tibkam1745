@@ -71,7 +71,8 @@ Root: D:\project\tibkam1745
 │   ├── 1791548258_updated_perizinan_santri.js
 │   ├── 1791553116_updated_perizinan_santri.js
 │   ├── 1798386660_updated_perizinan_santri_keperluan.js
-│   └── 1798551428_updated_users_admin_humas_and_role_lock.js
+│   ├── 1798551428_updated_users_admin_humas_and_role_lock.js
+│   └── 1798552992_tighten_exact_admin_rules.js
 ├── postcss.config.js
 ├── public
 │   ├── favicon.ico
@@ -215,10 +216,7 @@ Root: D:\project\tibkam1745
 │   │   │   │   ├── pos
 │   │   │   │   │   ├── PosIzinHeader.tsx
 │   │   │   │   │   └── PosIzinResultCard.tsx
-│   │   │   │   ├── RapidScanIzinModal.tsx
-│   │   │   │   └── subtables
-│   │   │   │       ├── PerizinanAktifSubTable.tsx
-│   │   │   │       └── PerizinanRiwayatSubTable.tsx
+│   │   │   │   └── RapidScanIzinModal.tsx
 │   │   │   ├── hooks
 │   │   │   │   ├── api
 │   │   │   │   │   └── usePerizinanApi.ts
@@ -229,7 +227,8 @@ Root: D:\project\tibkam1745
 │   │   │   │   └── Perizinan.tsx
 │   │   │   ├── types.ts
 │   │   │   └── utils
-│   │   │       └── izinAudio.ts
+│   │   │       ├── izinAudio.ts
+│   │   │       └── rapidScanHelpers.ts
 │   │   ├── personil
 │   │   │   ├── components
 │   │   │   │   ├── ImportPersonilModal.tsx
@@ -315,7 +314,6 @@ Root: D:\project\tibkam1745
 │   │   └── users
 │   │       ├── components
 │   │       │   ├── CreateUserModal.tsx
-│   │       │   ├── DeleteUserModal.tsx
 │   │       │   ├── EditUserModal.tsx
 │   │       │   ├── ResetPasswordModal.tsx
 │   │       │   ├── UsersHeader.tsx
@@ -348,6 +346,7 @@ Root: D:\project\tibkam1745
 │   │   ├── dateHelpers.ts
 │   │   ├── errorHandler.ts
 │   │   ├── naturalSort.ts
+│   │   ├── pbFilter.ts
 │   │   ├── printer.ts
 │   │   ├── userHelpers.ts
 │   │   └── waktuIstiwa.ts

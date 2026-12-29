@@ -86,6 +86,7 @@ export const RapidScanIzinModal: React.FC<RapidScanIzinModalProps> = ({ isOpen, 
   const handleBarcodeKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
       e.preventDefault();
+      if (isProcessing || lastResult.status === "pending_form") return;
       handleProcessScan(barcodeInput);
     }
   };
@@ -136,7 +137,6 @@ export const RapidScanIzinModal: React.FC<RapidScanIzinModalProps> = ({ isOpen, 
             onKeyDown={handleBarcodeKeyDown}
             onFocus={(e) => e.target.select()}
             placeholder="SIAP SCAN KARTU SANTRI / KETIK ID PPS..."
-            disabled={isProcessing || lastResult.status === "pending_form"}
             className={`w-full h-10 pl-9 pr-3 bg-zinc-950 border rounded-lg text-xs text-zinc-100 font-bold placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 transition-colors ${getInputBorderClass()}`}
           />
         </div>

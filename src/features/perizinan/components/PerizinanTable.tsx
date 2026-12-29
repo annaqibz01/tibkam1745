@@ -1,5 +1,5 @@
 // src/features/perizinan/components/PerizinanTable.tsx
-import React, { useMemo } from "react";
+import React from "react";
 import type { PerizinanExpanded } from "../types";
 import { KEPERLUAN_ITEMS } from "../types";
 import { StatusBadge, EmptyState } from "@/components/shared";
@@ -25,13 +25,6 @@ export const PerizinanTable: React.FC<Props> = ({
   onCheckIn,
   isProcessing,
 }) => {
-  // Urutkan berdasarkan waktu keluar terbaru
-  const sortedItems = useMemo(() => {
-    return [...items].sort(
-      (a, b) => new Date(b.created).getTime() - new Date(a.created).getTime()
-    );
-  }, [items]);
-
   const getKeperluanBadge = (keperluanStr?: string) => {
     const item = KEPERLUAN_ITEMS.find((k) => k.value === keperluanStr);
     if (!item) return <span className="text-zinc-400 font-mono text-[10px]">-</span>;
@@ -95,7 +88,7 @@ export const PerizinanTable: React.FC<Props> = ({
                   <td className="px-2.5 text-center"><div className="h-6 bg-zinc-800 rounded w-14 mx-auto" /></td>
                 </tr>
               ))
-            ) : sortedItems.length === 0 ? (
+            ) : items.length === 0 ? (
               <tr>
                 <td colSpan={10} className="px-6 py-14 text-center">
                   <EmptyState
@@ -106,7 +99,7 @@ export const PerizinanTable: React.FC<Props> = ({
                 </td>
               </tr>
             ) : (
-              sortedItems.map((item, idx) => {
+              items.map((item, idx) => {
                 const rowNo = (page - 1) * perPage + idx + 1;
                 const santri = item.expand?.santri;
                 const isDiLuar = item.status === "keluar";
@@ -184,7 +177,7 @@ export const PerizinanTable: React.FC<Props> = ({
                           type="button"
                           disabled={isProcessing}
                           onClick={() => onCheckIn(item)}
-                          className="h-6 px-2.5 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white text-[10px] font-semibold transition-colors active:scale-95 inline-flex items-center gap-1 shadow-sm"
+                          className="h-7 px-2.5 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white text-[10px] font-semibold transition-colors active:scale-95 inline-flex items-center gap-1 shadow-sm"
                           title="Tandai Santri Telah Kembali"
                         >
                           <LogIn className="w-3 h-3" />

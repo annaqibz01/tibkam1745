@@ -207,18 +207,18 @@ function extractGeneralErrorMessage(error: unknown): string {
 }
 
 export function useAuth() {
-  const [user, setUser] = useState<UsersResponse | null>(pb.authStore.model as UsersResponse | null);
+  const [user, setUser] = useState<UsersResponse | null>(pb.authStore.record as UsersResponse | null);
   const [isValid, setIsValid] = useState<boolean>(pb.authStore.isValid);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   const syncAuthState = useCallback(() => {
-    const model = pb.authStore.model as UsersResponse | null;
-    if (model && model.status === false) {
+    const record = pb.authStore.record as UsersResponse | null;
+    if (record && record.status === false) {
       pb.authStore.clear();
       setUser(null);
       setIsValid(false);
     } else {
-      setUser(model);
+      setUser(record);
       setIsValid(pb.authStore.isValid);
     }
   }, []);
