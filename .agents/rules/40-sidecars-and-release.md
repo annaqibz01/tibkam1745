@@ -19,7 +19,7 @@
 
 ## Version Parity & Tagging
 
-- Keep versions synchronized across all three manifests (currently `1.8.3`, tag `v1.8.3`) `[ENFORCED]`:
+- Keep versions synchronized across all three manifests (currently `1.8.4`, tag `v1.8.4`) `[ENFORCED]`:
   - `package.json`
   - `src-tauri/Cargo.toml`
   - `src-tauri/tauri.conf.json`
