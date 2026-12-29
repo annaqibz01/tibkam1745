@@ -1,6 +1,7 @@
 # CONTEXT: TAURI
 
 ## Included Files:
+- `src-tauri/.cargo/config.toml`
 - `src-tauri/build.rs`
 - `src-tauri/capabilities/default.json`
 - `src-tauri/Cargo.toml`
@@ -14,11 +15,16 @@
 - `src-tauri/src/services/mod.rs`
 - `src-tauri/src/services/pocketbase.rs`
 - `src-tauri/src/services/printer.rs`
-- `src-tauri/src/services/seed_admin.rs`
 - `src-tauri/src/state.rs`
 - `src-tauri/tauri.conf.json`
 
 ---
+
+### `src-tauri/.cargo/config.toml`
+```toml
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
+```
 
 ### `src-tauri/build.rs`
 ```rust
@@ -56,7 +62,7 @@ fn main() {
 ```toml
 [package]
 name = "tibkam1745"
-version = "1.8.1"
+version = "1.8.2"
 description = "layanan terpadu tibkam1745"
 authors = ["annaqibz01"]
 license = ""
@@ -341,6 +347,18 @@ mod state;
 use state::PocketbaseChild;
 use std::sync::Mutex;
 use tauri::Manager;
+use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
+use tauri_plugin_log::{Target, TargetKind};
+
+fn build_log_targets() -> Vec<Target> {
+    let mut targets = vec![Target::new(TargetKind::LogDir {
+        file_name: Some("tibkam1745".to_string()),
+    })];
+    if cfg!(debug_assertions) {
+        targets.push(Target::new(TargetKind::Stdout));
+    }
+    targets
+}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -353,6 +371,12 @@ pub fn run() {
             }
         }))
         .plugin(tauri_plugin_dialog::init())
+        .plugin(
+            tauri_plugin_log::Builder::default()
+                .targets(build_log_targets())
+                .level(log::LevelFilter::Info)
+                .build(),
+        )
         .invoke_handler(tauri::generate_handler![
             commands::printer::get_available_printers,
             commands::printer::print_image_silently,
@@ -362,40 +386,47 @@ pub fn run() {
             commands::photo::read_file_base64
         ])
         .setup(|app| {
-            // 1. Matikan instance PocketBase lama jika ada
-            services::pocketbase::kill_existing_instance();
+            let log_hint = app
+                .path()
+                .app_local_data_dir()
+                .map(|d| d.join("logs").to_string_lossy().to_string())
+                .unwrap_or_else(|_| r"%LOCALAPPDATA%\com.tibkam1745\logs".to_string());
 
-            // 2. Setup Logger di dev mode
-            if cfg!(debug_assertions) {
-                app.handle().plugin(
-                    tauri_plugin_log::Builder::default()
-                        .level(log::LevelFilter::Info)
-                        .build(),
-                )?;
+            match services::pocketbase::spawn_service(app) {
+                Ok(child) => {
+                    app.manage(PocketbaseChild(Mutex::new(Some(child))));
+                    Ok(())
+                }
+                Err(err) => {
+                    log::error!("PocketBase startup failed: {}", err);
+                    let dialog_message = format!(
+                        "Layanan database lokal tidak dapat dijalankan.\n\nPenyebab: {}\n\nPeriksa file log di:\n{}",
+                        err, log_hint
+                    );
+                    app.dialog()
+                        .message(dialog_message)
+                        .title("Gagal Memulai Aplikasi")
+                        .kind(MessageDialogKind::Error)
+                        .blocking_show();
+                    std::process::exit(1);
+                }
             }
-
-            // 3. Spawn PocketBase
-            let child = services::pocketbase::spawn_service(app)
-                .expect("Gagal mengeksekusi PocketBase binary");
-
-            app.manage(PocketbaseChild(Mutex::new(Some(child))));
-
-            Ok(())
         })
         .build(tauri::generate_context!())
         .expect("error while building tauri application");
 
-    app.run(|app_handle, event| match event {
-        tauri::RunEvent::Exit => {
+    app.run(|app_handle, event| {
+        if let tauri::RunEvent::Exit = event {
             if let Some(state) = app_handle.try_state::<PocketbaseChild>() {
                 if let Ok(mut guard) = state.0.lock() {
                     if let Some(mut child) = guard.take() {
+                        log::info!("Terminating managed PocketBase child process (pid={})", child.id());
                         let _ = child.kill();
+                        let _ = child.wait();
                     }
                 }
             }
         }
-        _ => {}
     });
 }
 ```
@@ -527,15 +558,17 @@ fn rotate_old_backups(backup_folder: &Path, max_keep: usize) {
 pub mod backup;
 pub mod pocketbase;
 pub mod printer;
-pub mod seed_admin;
 ```
 
 ### `src-tauri/src/services/pocketbase.rs`
 ```rust
-use crate::services::seed_admin;
-use std::fs;
+use std::fs::{self, OpenOptions};
+use std::io::{BufRead, BufReader, Write};
+use std::net::TcpListener;
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command};
+use std::process::{Child, Command, Stdio};
+use std::sync::{Arc, Mutex};
+use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::{App, Manager};
 
 #[cfg(target_os = "windows")]
@@ -543,15 +576,15 @@ use std::os::windows::process::CommandExt;
 #[cfg(target_os = "windows")]
 const CREATE_NO_WINDOW: u32 = 0x08000000;
 
-pub fn kill_existing_instance() {
-    #[cfg(target_os = "windows")]
-    {
-        let _ = Command::new("taskkill")
-            .arg("/F")
-            .arg("/IM")
-            .arg("pocketbase.exe")
-            .creation_flags(CREATE_NO_WINDOW)
-            .status();
+const POCKETBASE_ADDR: &str = "127.0.0.1:8090";
+const MAX_LOG_BYTES: u64 = 5 * 1024 * 1024;
+
+fn clean_windows_path(path: &Path) -> PathBuf {
+    let raw = path.to_string_lossy();
+    if let Some(stripped) = raw.strip_prefix(r"\\?\") {
+        PathBuf::from(stripped)
+    } else {
+        path.to_path_buf()
     }
 }
 
@@ -561,66 +594,172 @@ fn resolve_resource_subdir(resource_dir: &Path, name: &str) -> PathBuf {
     }
     let up_path = resource_dir.join("_up_").join(name);
     if up_path.exists() {
-        return up_path;
+        return clean_windows_path(&up_path);
     }
-    resource_dir.join(name)
+    clean_windows_path(&resource_dir.join(name))
+}
+
+fn validate_runtime_paths(
+    pocketbase_exe: &Path,
+    pb_migrations_dir: &Path,
+    pb_hooks_dir: &Path,
+) -> Result<(), String> {
+    if !pocketbase_exe.is_file() {
+        return Err(format!(
+            "File database lokal (pocketbase.exe) tidak ditemukan di: {}",
+            pocketbase_exe.display()
+        ));
+    }
+    if !pb_migrations_dir.is_dir() {
+        return Err(format!(
+            "Folder migrasi database (pb_migrations) tidak ditemukan di: {}",
+            pb_migrations_dir.display()
+        ));
+    }
+    if !pb_hooks_dir.is_dir() {
+        return Err(format!(
+            "Folder hook server (pb_hooks) tidak ditemukan di: {}",
+            pb_hooks_dir.display()
+        ));
+    }
+    Ok(())
+}
+
+fn ensure_port_available() -> Result<(), String> {
+    match TcpListener::bind(POCKETBASE_ADDR) {
+        Ok(listener) => {
+            drop(listener);
+            Ok(())
+        }
+        Err(err) => Err(format!(
+            "Port lokal 8090 sedang digunakan oleh aplikasi lain ({}). Tutup instance PocketBase atau aplikasi Tibkam1745 lain yang sedang berjalan, lalu coba lagi.",
+            err
+        )),
+    }
+}
+
+fn unix_timestamp_secs() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
+
+fn open_pb_log_file(log_dir: &Path) -> Result<Arc<Mutex<fs::File>>, String> {
+    if !log_dir.exists() {
+        fs::create_dir_all(log_dir)
+            .map_err(|e| format!("Gagal membuat folder log di {}: {}", log_dir.display(), e))?;
+    }
+
+    let log_path = log_dir.join("pocketbase.log");
+    let should_truncate = fs::metadata(&log_path)
+        .map(|m| m.len() > MAX_LOG_BYTES)
+        .unwrap_or(false);
+
+    let mut opts = OpenOptions::new();
+    opts.create(true).write(true);
+    if should_truncate {
+        opts.truncate(true);
+    } else {
+        opts.append(true);
+    }
+
+    let mut file = opts
+        .open(&log_path)
+        .map_err(|e| format!("Gagal membuka file log PocketBase: {}", e))?;
+
+    let _ = writeln!(
+        file,
+        "[ts={}] [lifecycle] Starting PocketBase service (log_truncated={})",
+        unix_timestamp_secs(),
+        should_truncate
+    );
+
+    Ok(Arc::new(Mutex::new(file)))
+}
+
+fn spawn_log_reader<R: std::io::Read + Send + 'static>(
+    reader: R,
+    stream_label: &'static str,
+    log_file: Arc<Mutex<fs::File>>,
+) {
+    std::thread::spawn(move || {
+        let buf_reader = BufReader::new(reader);
+        for line in buf_reader.lines().map_while(Result::ok) {
+            if let Ok(mut file) = log_file.lock() {
+                let _ = writeln!(
+                    file,
+                    "[ts={}] [{}] {}",
+                    unix_timestamp_secs(),
+                    stream_label,
+                    line
+                );
+            }
+        }
+    });
 }
 
 pub fn spawn_service(app: &App) -> Result<Child, String> {
+    ensure_port_available()?;
+
     let app_local_data = app
         .path()
         .app_local_data_dir()
-        .map_err(|e| format!("Gagal AppData dir: {}", e))?;
+        .map_err(|e| format!("Gagal menentukan folder AppData lokal: {}", e))?;
 
-    let pb_data_dir = app_local_data.join("pb_data");
-    let target_db_file = pb_data_dir.join("data.db");
+    let pb_data_dir = clean_windows_path(&app_local_data.join("pb_data"));
+    let log_dir = clean_windows_path(&app_local_data.join("logs"));
 
     if !pb_data_dir.exists() {
-        fs::create_dir_all(&pb_data_dir).map_err(|e| e.to_string())?;
+        fs::create_dir_all(&pb_data_dir)
+            .map_err(|e| format!("Gagal membuat folder pb_data: {}", e))?;
     }
+
+    let log_file = open_pb_log_file(&log_dir)?;
 
     let resource_dir = app
         .path()
         .resource_dir()
-        .map_err(|e| format!("Gagal Resource dir: {}", e))?;
+        .map_err(|e| format!("Gagal menentukan folder resource aplikasi: {}", e))?;
 
-    let pocketbase_exe = resource_dir.join("bin/pocketbase.exe");
+    let pocketbase_exe = clean_windows_path(&resource_dir.join("bin/pocketbase.exe"));
     let pb_migrations_dir = resolve_resource_subdir(&resource_dir, "pb_migrations");
+    let pb_hooks_dir = resolve_resource_subdir(&resource_dir, "pb_hooks");
 
-    let marker_path = pb_data_dir.join(seed_admin::SEED_MARKER_FILE);
-    let db_existed_before_spawn = target_db_file.exists();
-    let marker_exists_before_spawn = marker_path.exists();
-    let needs_seed = seed_admin::should_seed(db_existed_before_spawn, marker_exists_before_spawn);
+    validate_runtime_paths(&pocketbase_exe, &pb_migrations_dir, &pb_hooks_dir)?;
 
-    if !db_existed_before_spawn && !marker_exists_before_spawn {
-        let _ = fs::write(&marker_path, b"pending");
-    }
+    log::info!(
+        "Spawning PocketBase: exe={}, data={}, migrations={}, hooks={}",
+        pocketbase_exe.display(),
+        pb_data_dir.display(),
+        pb_migrations_dir.display(),
+        pb_hooks_dir.display()
+    );
 
     let mut cmd = Command::new(&pocketbase_exe);
     cmd.arg("serve")
-        .arg("--http=127.0.0.1:8090")
+        .arg(format!("--http={}", POCKETBASE_ADDR))
         .arg("--dir")
         .arg(pb_data_dir.to_string_lossy().as_ref())
         .arg("--migrationsDir")
-        .arg(pb_migrations_dir.to_string_lossy().as_ref());
+        .arg(pb_migrations_dir.to_string_lossy().as_ref())
+        .arg("--hooksDir")
+        .arg(pb_hooks_dir.to_string_lossy().as_ref())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
 
     #[cfg(target_os = "windows")]
     cmd.creation_flags(CREATE_NO_WINDOW);
 
-    let child = cmd
+    let mut child = cmd
         .spawn()
-        .map_err(|e| format!("Gagal spawn PocketBase: {}", e))?;
+        .map_err(|e| format!("Gagal menjalankan server database lokal (PocketBase): {}", e))?;
 
-    if needs_seed {
-        let pb_exe_clone = pocketbase_exe.clone();
-        let pb_data_clone = pb_data_dir.clone();
-        std::thread::spawn(move || {
-            if let Err(err) = seed_admin::seed_first_boot_admin(&pb_exe_clone, &pb_data_clone) {
-                log::error!("Seed administrator awal gagal: {}", err);
-            } else {
-                log::info!("Seed administrator awal selesai.");
-            }
-        });
+    if let Some(stdout) = child.stdout.take() {
+        spawn_log_reader(stdout, "stdout", Arc::clone(&log_file));
+    }
+    if let Some(stderr) = child.stderr.take() {
+        spawn_log_reader(stderr, "stderr", Arc::clone(&log_file));
     }
 
     Ok(child)
@@ -698,340 +837,6 @@ pub fn print_silent(app_handle: &AppHandle, printer_name: &str, image_base64: &s
 }
 ```
 
-### `src-tauri/src/services/seed_admin.rs`
-```rust
-use serde_json::{json, Value};
-use std::collections::hash_map::RandomState;
-use std::fs;
-use std::hash::{BuildHasher, Hash, Hasher};
-use std::io::{Read, Write};
-use std::net::{SocketAddr, TcpStream};
-use std::path::Path;
-use std::process::Command;
-use std::thread;
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
-
-#[cfg(target_os = "windows")]
-use std::os::windows::process::CommandExt;
-#[cfg(target_os = "windows")]
-const CREATE_NO_WINDOW: u32 = 0x08000000;
-
-pub const SEED_MARKER_FILE: &str = ".seed_pending";
-const PB_HOST: &str = "127.0.0.1:8090";
-const HEALTH_TIMEOUT: Duration = Duration::from_secs(15);
-const HEALTH_POLL_INTERVAL: Duration = Duration::from_millis(250);
-const HTTP_TIMEOUT: Duration = Duration::from_secs(10);
-
-const DEFAULT_ADMIN_USERNAME: &str = "admin";
-const DEFAULT_ADMIN_EMAIL: &str = "admin@tibkam1745.local";
-const DEFAULT_ADMIN_NAME: &str = "Administrator";
-const DEFAULT_ADMIN_ROLE: &str = "admin";
-const DEFAULT_ADMIN_PASSWORD: &str = "admin123";
-
-pub fn should_seed(db_existed_before_spawn: bool, marker_exists: bool) -> bool {
-    !db_existed_before_spawn || marker_exists
-}
-
-pub fn build_admin_payload() -> Value {
-    json!({
-        "username": DEFAULT_ADMIN_USERNAME,
-        "email": DEFAULT_ADMIN_EMAIL,
-        "emailVisibility": true,
-        "verified": true,
-        "name": DEFAULT_ADMIN_NAME,
-        "role": DEFAULT_ADMIN_ROLE,
-        "status": true,
-        "password": DEFAULT_ADMIN_PASSWORD,
-        "passwordConfirm": DEFAULT_ADMIN_PASSWORD
-    })
-}
-
-fn generate_ephemeral_hex(chunks: usize) -> String {
-    let nanos = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_nanos())
-        .unwrap_or(0);
-    let pid = std::process::id();
-    let mut out = String::with_capacity(chunks * 16);
-    for i in 0..chunks {
-        let mut hasher = RandomState::new().build_hasher();
-        i.hash(&mut hasher);
-        nanos.hash(&mut hasher);
-        pid.hash(&mut hasher);
-        out.push_str(&format!("{:016x}", hasher.finish()));
-    }
-    out
-}
-
-fn generate_ephemeral_credentials() -> (String, String) {
-    let email = format!("bootstrap-{}@tibkam1745.local", generate_ephemeral_hex(1));
-    let password = format!("{}Aa1!", generate_ephemeral_hex(2));
-    (email, password)
-}
-
-fn run_superuser_cli(pb_exe: &Path, pb_data_dir: &Path, args: &[&str]) -> Result<(), String> {
-    let mut cmd = Command::new(pb_exe);
-    cmd.arg("superuser")
-        .args(args)
-        .arg("--dir")
-        .arg(pb_data_dir.to_string_lossy().as_ref());
-
-    #[cfg(target_os = "windows")]
-    cmd.creation_flags(CREATE_NO_WINDOW);
-
-    let output = cmd
-        .output()
-        .map_err(|e| format!("Gagal menjalankan CLI PocketBase: {}", e))?;
-
-    if output.status.success() {
-        Ok(())
-    } else {
-        Err(format!(
-            "Perintah CLI PocketBase gagal (kode {:?}).",
-            output.status.code()
-        ))
-    }
-}
-
-fn decode_chunked_body(mut raw: &[u8]) -> Result<Vec<u8>, String> {
-    let mut decoded = Vec::new();
-    loop {
-        let line_end = raw
-            .windows(2)
-            .position(|w| w == b"\r\n")
-            .ok_or_else(|| "Respons chunked HTTP tidak lengkap.".to_string())?;
-        let size_str = std::str::from_utf8(&raw[..line_end])
-            .map_err(|_| "Header chunk HTTP tidak valid.".to_string())?;
-        let size_hex = size_str.split(';').next().unwrap_or("").trim();
-        let size = usize::from_str_radix(size_hex, 16)
-            .map_err(|_| "Ukuran chunk HTTP tidak valid.".to_string())?;
-        raw = &raw[line_end + 2..];
-        if size == 0 {
-            break;
-        }
-        if raw.len() < size + 2 {
-            return Err("Isi chunk HTTP terpotong.".to_string());
-        }
-        decoded.extend_from_slice(&raw[..size]);
-        raw = &raw[size + 2..];
-    }
-    Ok(decoded)
-}
-
-fn parse_http_response(raw: &[u8]) -> Result<(u16, String), String> {
-    let split = raw
-        .windows(4)
-        .position(|w| w == b"\r\n\r\n")
-        .ok_or_else(|| "Respons HTTP tidak lengkap.".to_string())?;
-    let header_str = std::str::from_utf8(&raw[..split])
-        .map_err(|_| "Header HTTP bukan UTF-8 valid.".to_string())?;
-    let status = header_str
-        .lines()
-        .next()
-        .and_then(|line| line.split_whitespace().nth(1))
-        .and_then(|code| code.parse::<u16>().ok())
-        .ok_or_else(|| "Status HTTP tidak dapat dibaca.".to_string())?;
-    let is_chunked = header_str.lines().any(|l| {
-        let lower = l.to_ascii_lowercase();
-        lower.starts_with("transfer-encoding:") && lower.contains("chunked")
-    });
-    let body_bytes = &raw[split + 4..];
-    let decoded = if is_chunked { decode_chunked_body(body_bytes)? } else { body_bytes.to_vec() };
-    let body = String::from_utf8(decoded).map_err(|_| "Isi respons HTTP bukan UTF-8 valid.".to_string())?;
-    Ok((status, body))
-}
-
-fn http_request(
-    method: &str,
-    path: &str,
-    auth_token: Option<&str>,
-    body: Option<&str>,
-) -> Result<(u16, String), String> {
-    let addr: SocketAddr = PB_HOST
-        .parse()
-        .map_err(|e| format!("Alamat PocketBase tidak valid: {}", e))?;
-    let mut stream = TcpStream::connect_timeout(&addr, HTTP_TIMEOUT)
-        .map_err(|e| format!("Gagal terhubung ke PocketBase lokal: {}", e))?;
-    let _ = stream.set_read_timeout(Some(HTTP_TIMEOUT));
-    let _ = stream.set_write_timeout(Some(HTTP_TIMEOUT));
-
-    let payload = body.unwrap_or("");
-    let mut req = format!(
-        "{method} {path} HTTP/1.1\r\nHost: {PB_HOST}\r\nConnection: close\r\nAccept: application/json\r\n"
-    );
-    if let Some(token) = auth_token {
-        req.push_str(&format!("Authorization: Bearer {token}\r\n"));
-    }
-    if !payload.is_empty() {
-        req.push_str(&format!(
-            "Content-Type: application/json\r\nContent-Length: {}\r\n",
-            payload.len()
-        ));
-    }
-    req.push_str("\r\n");
-    req.push_str(payload);
-
-    stream
-        .write_all(req.as_bytes())
-        .map_err(|e| format!("Gagal mengirim permintaan ke PocketBase: {}", e))?;
-
-    let mut response = Vec::new();
-    stream
-        .read_to_end(&mut response)
-        .map_err(|e| format!("Gagal membaca respons PocketBase: {}", e))?;
-
-    parse_http_response(&response)
-}
-
-fn wait_for_health() -> Result<(), String> {
-    let start = Instant::now();
-    while start.elapsed() < HEALTH_TIMEOUT {
-        if let Ok((200, _)) = http_request("GET", "/api/health", None, None) {
-            return Ok(());
-        }
-        thread::sleep(HEALTH_POLL_INTERVAL);
-    }
-    Err("Waktu tunggu layanan PocketBase lokal habis.".to_string())
-}
-
-fn seed_with_superuser(token: &str) -> Result<(), String> {
-    let (list_status, list_body) = http_request(
-        "GET",
-        "/api/collections/users/records?perPage=1&skipTotal=0",
-        Some(token),
-        None,
-    )?;
-    if list_status != 200 {
-        return Err(format!("Gagal memeriksa daftar pengguna awal (HTTP {}).", list_status));
-    }
-    let list_json: Value = serde_json::from_str(&list_body)
-        .map_err(|_| "Respons daftar pengguna awal tidak valid.".to_string())?;
-    let total_items = list_json
-        .get("totalItems")
-        .and_then(Value::as_u64)
-        .ok_or_else(|| "Kolom totalItems tidak ditemukan pada respons pengguna.".to_string())?;
-    if total_items > 0 {
-        return Ok(());
-    }
-    let payload = build_admin_payload().to_string();
-    let (create_status, _) = http_request("POST", "/api/collections/users/records", Some(token), Some(&payload))?;
-    if create_status != 200 && create_status != 201 {
-        return Err(format!("Gagal membuat akun administrator awal (HTTP {}).", create_status));
-    }
-    Ok(())
-}
-
-pub fn seed_first_boot_admin(pb_exe: &Path, pb_data_dir: &Path) -> Result<(), String> {
-    wait_for_health()?;
-
-    let (email, password) = generate_ephemeral_credentials();
-    run_superuser_cli(pb_exe, pb_data_dir, &["upsert", &email, &password])?;
-
-    let mut superuser_token: Option<String> = None;
-    let mut superuser_id: Option<String> = None;
-
-    let result = (|| -> Result<(), String> {
-        let auth_payload = json!({
-            "identity": email,
-            "password": password
-        })
-        .to_string();
-        let (auth_status, auth_body) = http_request(
-            "POST",
-            "/api/collections/_superusers/auth-with-password",
-            None,
-            Some(&auth_payload),
-        )?;
-        if auth_status != 200 {
-            return Err(format!(
-                "Otentikasi bootstrap PocketBase gagal (HTTP {}).",
-                auth_status
-            ));
-        }
-        let auth_json: Value = serde_json::from_str(&auth_body)
-            .map_err(|_| "Respons otentikasi bootstrap tidak valid.".to_string())?;
-        let token = auth_json
-            .get("token")
-            .and_then(Value::as_str)
-            .ok_or_else(|| "Token bootstrap tidak ditemukan.".to_string())?
-            .to_string();
-        superuser_id = auth_json
-            .get("record")
-            .and_then(|r| r.get("id"))
-            .and_then(Value::as_str)
-            .map(ToOwned::to_owned);
-        superuser_token = Some(token);
-
-        if let Some(ref tok) = superuser_token {
-            seed_with_superuser(tok)?;
-        }
-        Ok(())
-    })();
-
-    // Always remove ephemeral superuser before returning.
-    if let (Some(ref tok), Some(ref id)) = (&superuser_token, &superuser_id) {
-        let _ = http_request(
-            "DELETE",
-            &format!("/api/collections/_superusers/records/{id}"),
-            Some(tok),
-            None,
-        );
-    }
-    let _ = run_superuser_cli(pb_exe, pb_data_dir, &["delete", &email]);
-
-    if result.is_ok() {
-        let marker_path = pb_data_dir.join(SEED_MARKER_FILE);
-        if marker_path.exists() {
-            let _ = fs::remove_file(&marker_path);
-        }
-    }
-
-    result
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn should_seed_truth_table() {
-        assert!(should_seed(false, false));
-        assert!(should_seed(false, true));
-        assert!(should_seed(true, true));
-        assert!(!should_seed(true, false));
-    }
-
-    #[test]
-    fn admin_payload_contains_required_fields() {
-        let p = build_admin_payload();
-        assert_eq!(p.get("username").and_then(Value::as_str), Some("admin"));
-        assert_eq!(p.get("email").and_then(Value::as_str), Some("admin@tibkam1745.local"));
-        assert_eq!(p.get("name").and_then(Value::as_str), Some("Administrator"));
-        assert_eq!(p.get("role").and_then(Value::as_str), Some("admin"));
-        assert_eq!(p.get("status").and_then(Value::as_bool), Some(true));
-        assert_eq!(p.get("emailVisibility").and_then(Value::as_bool), Some(true));
-        assert_eq!(p.get("verified").and_then(Value::as_bool), Some(true));
-        assert!(p.get("password").and_then(Value::as_str).is_some_and(|s| !s.is_empty()));
-        assert_eq!(p.get("password"), p.get("passwordConfirm"));
-    }
-
-    #[test]
-    fn parses_plain_and_chunked_http_responses() {
-        let plain = b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n\r\n{\"code\":200}";
-        assert_eq!(
-            parse_http_response(plain).ok(),
-            Some((200, "{\"code\":200}".to_string()))
-        );
-
-        let chunked = b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\nc\r\n{\"code\":200}\r\n0\r\n\r\n";
-        assert_eq!(
-            parse_http_response(chunked).ok(),
-            Some((200, "{\"code\":200}".to_string()))
-        );
-    }
-}
-```
-
 ### `src-tauri/src/state.rs`
 ```rust
 use std::process::Child;
@@ -1045,7 +850,7 @@ pub struct PocketbaseChild(pub Mutex<Option<Child>>);
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "tibkam1745",
-  "version": "1.8.1",
+  "version": "1.8.2",
   "identifier": "com.tibkam1745",
   "build": {
     "frontendDist": "../dist",
@@ -1090,6 +895,10 @@ pub struct PocketbaseChild(pub Mutex<Option<Child>>);
       "../pb_hooks/*": "pb_hooks/"
     },
     "windows": {
+      "webviewInstallMode": {
+        "type": "offlineInstaller",
+        "silent": true
+      },
       "nsis": {
         "installMode": "currentUser",
         "installerIcon": "icons/icon.ico",

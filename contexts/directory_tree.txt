@@ -20,7 +20,8 @@ Root: D:\project\tibkam1745
 ├── Makefile
 ├── package.json
 ├── pb_hooks
-│   └── custom_backup.pb.js
+│   ├── custom_backup.pb.js
+│   └── first_boot_setup.pb.js
 ├── pb_migrations
 │   ├── 1783536622_updated_users.js
 │   ├── 1783536637_updated_users.js
@@ -110,11 +111,15 @@ Root: D:\project\tibkam1745
 │   ├── features
 │   │   ├── auth
 │   │   │   ├── components
+│   │   │   │   ├── BackendBootstrapGate.tsx
 │   │   │   │   └── ProtectedRoute.tsx
 │   │   │   ├── hooks
-│   │   │   │   └── useAuth.ts
+│   │   │   │   ├── useAuth.ts
+│   │   │   │   ├── useBackendBootstrap.ts
+│   │   │   │   └── useFirstBootSetup.ts
 │   │   │   ├── index.ts
 │   │   │   └── pages
+│   │   │       ├── FirstBootSetup.tsx
 │   │   │       └── Login.tsx
 │   │   ├── dashboard
 │   │   │   ├── components
@@ -346,6 +351,8 @@ Root: D:\project\tibkam1745
 │   │   └── waktuIstiwa.ts
 │   └── vite-env.d.ts
 ├── src-tauri
+│   ├── .cargo
+│   │   └── config.toml
 │   ├── .gitignore
 │   ├── bin
 │   │   ├── koleksi_awal.db
@@ -368,8 +375,7 @@ Root: D:\project\tibkam1745
 │   │   │   ├── backup.rs
 │   │   │   ├── mod.rs
 │   │   │   ├── pocketbase.rs
-│   │   │   ├── printer.rs
-│   │   │   └── seed_admin.rs
+│   │   │   └── printer.rs
 │   │   └── state.rs
 │   └── tauri.conf.json
 ├── tailwind.config.js

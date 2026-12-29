@@ -4,6 +4,7 @@
 - `index.html`
 - `package.json`
 - `pb_hooks/custom_backup.pb.js`
+- `pb_hooks/first_boot_setup.pb.js`
 - `pb_migrations/1783536622_updated_users.js`
 - `pb_migrations/1783536637_updated_users.js`
 - `pb_migrations/1783536915_updated_users.js`
@@ -116,7 +117,7 @@
 {
   "name": "tibkam1745",
   "private": true,
-  "version": "1.8.1",
+  "version": "1.8.2",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -179,13 +180,13 @@
 // pb_hooks/custom_backup.pb.js
 
 routerAdd("POST", "/api/custom-auto-backup", (e) => {
-    // 1. Cek otentikasi user
-    const authRecord = e.get("authRecord");
+    // 1. Check authenticated user (PocketBase v0.23+ RequestEvent API)
+    const authRecord = e.auth;
     if (!authRecord) {
         return e.json(401, { message: "Sesi tidak valid atau belum login!" });
     }
 
-    // 2. Buat nama file backup harian (Format: auto_backup_YYYY-MM-DD.zip)
+    // 2. Build daily backup filename (Format: auto_backup_YYYY-MM-DD.zip)
     const now = new Date();
     const year = now.getFullYear();
     const month = String(now.getMonth() + 1).padStart(2, "0");
@@ -194,14 +195,141 @@ routerAdd("POST", "/api/custom-auto-backup", (e) => {
     const backupName = `auto_backup_${todayStr}.zip`;
 
     try {
-        // Panggil engine internal PocketBase untuk membuat file ZIP
+        // Call PocketBase internal engine to create ZIP backup
         $app.createBackup(e.request.context(), backupName);
         return e.json(200, { success: true, file: backupName });
     } catch (err) {
-        // Jika file cadangan hari ini sudah pernah dibuat sebelumnya
+        // If today's backup file already exists
         return e.json(200, { success: true, file: backupName, note: "File cadangan sudah ada" });
     }
-}, $apis.requireRecordAuth());
+}, $apis.requireAuth());
+```
+
+### `pb_hooks/first_boot_setup.pb.js`
+```javascript
+// pb_hooks/first_boot_setup.pb.js
+// First-boot administrator setup routes for PocketBase v0.23+ / v0.39.5.
+// Permanently closes once at least one user record exists in the `users` collection.
+
+routerAdd("GET", "/api/setup/status", (e) => {
+    try {
+        const count = $app.countRecords("users");
+        return e.json(200, { needsSetup: count === 0 });
+    } catch (err) {
+        $app.logger().error("first_boot_setup: failed to check users count", "error", String(err));
+        return e.json(500, { message: "Gagal memeriksa status setup awal." });
+    }
+});
+
+routerAdd("POST", "/api/setup/init-admin", (e) => {
+    const info = e.requestInfo();
+    const body = info && info.body ? info.body : {};
+
+    const username = typeof body.username === "string" ? body.username.trim() : "";
+    const name = typeof body.name === "string" ? body.name.trim() : "";
+    const email = typeof body.email === "string" ? body.email.trim() : "";
+    const password = typeof body.password === "string" ? body.password : "";
+    const passwordConfirm = typeof body.passwordConfirm === "string" ? body.passwordConfirm : "";
+
+    const fields = {};
+    const usernamePattern = /^[a-zA-Z0-9._-]+$/;
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!username) {
+        fields.username = "Username wajib diisi.";
+    } else if (username.length < 3 || username.length > 50) {
+        fields.username = "Username harus terdiri dari 3 hingga 50 karakter.";
+    } else if (!usernamePattern.test(username)) {
+        fields.username = "Username hanya boleh berisi huruf, angka, titik, garis bawah, atau tanda hubung.";
+    }
+
+    if (!name) {
+        fields.name = "Nama lengkap wajib diisi.";
+    }
+
+    if (email && !emailPattern.test(email)) {
+        fields.email = "Format email tidak valid.";
+    }
+
+    if (!password) {
+        fields.password = "Kata sandi wajib diisi.";
+    } else if (password.length < 8) {
+        fields.password = "Kata sandi minimal 8 karakter.";
+    }
+
+    if (!passwordConfirm) {
+        fields.passwordConfirm = "Konfirmasi kata sandi wajib diisi.";
+    } else if (passwordConfirm !== password) {
+        fields.passwordConfirm = "Konfirmasi kata sandi tidak cocok.";
+    }
+
+    if (Object.keys(fields).length > 0) {
+        return e.json(400, {
+            message: "Data administrator tidak valid. Periksa kembali kolom yang ditandai.",
+            fields: fields,
+        });
+    }
+
+    let alreadyInitialized = false;
+
+    try {
+        $app.runInTransaction((txApp) => {
+            const existingCount = txApp.countRecords("users");
+            if (existingCount > 0) {
+                alreadyInitialized = true;
+                return;
+            }
+
+            const collection = txApp.findCollectionByNameOrId("users");
+            const record = new Record(collection);
+
+            record.set("username", username);
+            record.set("name", name);
+            if (email) {
+                record.set("email", email);
+            }
+            record.set("password", password);
+            record.set("passwordConfirm", passwordConfirm);
+            record.set("role", "admin");
+            record.set("status", true);
+            record.set("emailVisibility", true);
+            record.set("verified", true);
+
+            txApp.save(record);
+        });
+    } catch (err) {
+        const errText = String(err || "").toLowerCase();
+        $app.logger().error("first_boot_setup: failed to create initial admin", "error", String(err));
+
+        if (errText.includes("unique") || errText.includes("already exists") || errText.includes("constraint")) {
+            return e.json(400, {
+                message: "Username atau email sudah digunakan.",
+                fields: { username: "Username atau email sudah digunakan." },
+            });
+        }
+
+        if (errText.includes("validation") || errText.includes("invalid") || errText.includes("min")) {
+            return e.json(400, {
+                message: "Validasi data administrator ditolak oleh server.",
+            });
+        }
+
+        return e.json(500, {
+            message: "Gagal membuat akun administrator awal.",
+        });
+    }
+
+    if (alreadyInitialized) {
+        return e.json(409, {
+            message: "Akun administrator awal sudah pernah dibuat.",
+        });
+    }
+
+    return e.json(201, {
+        ok: true,
+        username: username,
+    });
+});
 ```
 
 ### `pb_migrations/1783536622_updated_users.js`
@@ -3509,9 +3637,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
 // src/App.tsx
 import { HashRouter, Routes, Route, Navigate } from "react-router-dom";
 import { ToastProvider } from "./context/ToastContext";
-import { ProtectedRoute } from "@/features/auth";
+import {
+  ProtectedRoute,
+  BackendBootstrapGate,
+  FirstBootSetupPage,
+  LoginPage as Login,
+} from "@/features/auth";
 import DashboardLayout from "@/layouts/DashboardLayout/DashboardLayout";
-import { LoginPage as Login } from "@/features/auth";
 import { DashboardPage as Dashboard } from "@/features/dashboard";
 import { ProfilePage as Profile } from "@/features/profile";
 import { UsersPage as Users } from "@/features/users";
@@ -3534,17 +3666,27 @@ export default function App() {
         <CustomTitleBar />
 
         <div className="flex-1 min-h-0 w-full overflow-hidden relative">
-          <HashRouter>
-            <Routes>
-              <Route path="/login" element={<Login />} />
+          <BackendBootstrapGate>
+            {({ needsSetup }) => (
+              <HashRouter>
+                <Routes>
+                  {needsSetup ? (
+                    <>
+                      <Route path="/setup" element={<FirstBootSetupPage />} />
+                      <Route path="*" element={<Navigate to="/setup" replace />} />
+                    </>
+                  ) : (
+                    <>
+                      <Route path="/setup" element={<Navigate to="/login" replace />} />
+                      <Route path="/login" element={<Login />} />
 
-              <Route
-                element={
-                  <ProtectedRoute>
-                    <DashboardLayout />
-                  </ProtectedRoute>
-                }
-              >
+                      <Route
+                        element={
+                          <ProtectedRoute>
+                            <DashboardLayout />
+                          </ProtectedRoute>
+                        }
+                      >
                 <Route path="/dashboard" element={<Dashboard />} />
                 <Route path="/profile" element={<Profile />} />
                 <Route path="/master" element={<Master />} />
@@ -3631,12 +3773,16 @@ export default function App() {
                     </ProtectedRoute>
                   }
                 />
-              </Route>
+                      </Route>
 
-              <Route path="/" element={<Navigate to="/dashboard" replace />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-          </HashRouter>
+                      <Route path="/" element={<Navigate to="/dashboard" replace />} />
+                      <Route path="*" element={<Navigate to="/" replace />} />
+                    </>
+                  )}
+                </Routes>
+              </HashRouter>
+            )}
+          </BackendBootstrapGate>
         </div>
       </div>
     </ToastProvider>

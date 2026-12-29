@@ -78,8 +78,10 @@ Aplikasi desktop native berbasis **Tauri 2** + **React 19** dengan backend lokal
 ### 4.1 Alur Utama
 
 1. Aplikasi Tauri diluncurkan.
-2. Rust akan memastikan tidak ada proses `pocketbase.exe` yang bertabrakan.
-3. Rust menyalin `koleksi_awal.db` menjadi `data.db` pada `AppData` jika database belum ada.
+2. Rust memeriksa ketersediaan port lokal `127.0.0.1:8090` (tanpa mematikan proses `pocketbase.exe` global yang tidak terkait).
+3. PocketBase dijalankan dengan `--migrationsDir` dan `--hooksDir` pada `%LOCALAPPDATA%\com.tibkam1745\pb_data\`; log runtime disimpan di `%LOCALAPPDATA%\com.tibkam1745\logs\`.
+4. Jika database masih kosong (`users` count = 0), frontend menampilkan wizard **Setup Administrator Pertama** (`/setup`) yang dikelola oleh hook `pb_hooks/first_boot_setup.pb.js` tanpa kata sandi bawaan.
+5. Installer Windows NSIS membundel WebView2 Runtime secara offline (`offlineInstaller`).
 4. PocketBase dijalankan secara lokal pada `http://127.0.0.1:8090`.
 5. Frontend React melakukan koneksi ke PocketBase melalui URL dinamis:
    - `VITE_PB_URL` jika tersedia.
@@ -164,7 +166,7 @@ tibkam1745/
 ├── src-tauri/                            # Source code backend desktop (Tauri / Rust)
 │   ├── bin/                              # File biner eksternal yang dibundel
 │   │   ├── pocketbase.exe                # Executable database backend PocketBase
-│   │   ├── koleksi_awal.db               # Database SQLite/PocketBase bawaan awal
+│   │   ├── photo_processor.exe           # Biner sidecar pemroses foto
 │   │   └── printer_service.exe           # Biner sidecar service printer bawaan
 │   ├── src/                              # Source code Rust
 │   │   ├── commands/                     # Tauri Commands (fungsi Rust yang dipanggil dari TS)
@@ -296,8 +298,11 @@ Backend menggunakan **PocketBase** dengan database SQLite bernama `data.db`.
 
 ### 9.1 Inisialisasi Database
 
-- File `src-tauri/bin/koleksi_awal.db` akan disalin menjadi `data.db` pada folder `AppData/pb_data/` saat pertama kali aplikasi dijalankan.
-- PocketBase dijalankan dengan flag `serve --dir <pb_data> --migrationsDir <pb_migrations>`.
+- Pada instalasi baru, PocketBase menjalankan seluruh migrasi di `pb_migrations/` pada folder `%LOCALAPPDATA%\com.tibkam1745\pb_data\`.
+- PocketBase dijalankan dengan flag `serve --http=127.0.0.1:8090 --dir <pb_data> --migrationsDir <pb_migrations> --hooksDir <pb_hooks>`.
+- Saat koleksi `users` masih kosong, pengguna diarahkan ke `/setup` (**Setup Administrator Pertama**) untuk membuat akun `admin` melalui `pb_hooks/first_boot_setup.pb.js`. Setelah minimal satu user ada, endpoint setup ditutup permanen (`409 Conflict`).
+- Log aplikasi dan PocketBase disimpan di `%LOCALAPPDATA%\com.tibkam1745\logs\` (`tibkam1745.log` dan `pocketbase.log`).
+- Installer Windows NSIS menggunakan `webviewInstallMode: offlineInstaller` (tanpa memerlukan koneksi internet saat instalasi).
 
 ### 9.2 Koleksi Utama
 

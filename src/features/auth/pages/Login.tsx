@@ -1,6 +1,6 @@
 // src/features/auth/pages/Login.tsx
 import { useState, useEffect, useRef, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   User,
@@ -14,11 +14,19 @@ import {
 } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
 
+interface LoginLocationState {
+  prefillUsername?: string;
+  setupNotice?: string;
+}
+
 const Login = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const locationState = (location.state as LoginLocationState | null) ?? null;
   const { login, isLoading, isValid } = useAuth();
 
-  const [username, setUsername] = useState<string>("");
+  const [username, setUsername] = useState<string>(locationState?.prefillUsername ?? "");
+  const [setupNotice] = useState<string>(locationState?.setupNotice ?? "");
   const [password, setPassword] = useState<string>("");
   const [showPassword, setShowPassword] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string>("");
@@ -84,6 +92,14 @@ const Login = () => {
               Portal Otentikasi Layanan Terpadu
             </p>
           </div>
+
+          {/* Notice Setelah Setup Administrator Pertama */}
+          {setupNotice && (
+            <div className="mb-3.5 p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs flex items-start gap-2">
+              <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5" />
+              <span className="leading-relaxed">{setupNotice}</span>
+            </div>
+          )}
 
           {/* Smooth Accordion Error */}
           <AnimatePresence initial={false}>
