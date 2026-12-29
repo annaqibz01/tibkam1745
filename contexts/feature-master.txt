@@ -1002,7 +1002,8 @@ export default function MasterToolbar({
 ### `src/features/master/components/SantriDetailModal.tsx`
 ```tsx
 // src/features/master/components/SantriDetailModal.tsx
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { BaseModal, StatusBadge } from "@/components/shared";
 import type { MasterResponse } from "@/types/pocketbase-types";
 import { pb } from "@/lib/pocketbase";
@@ -1017,6 +1018,8 @@ import {
   CheckCircle2,
   XCircle,
   ShieldAlert,
+  Loader2,
+  AlertCircle,
   Image as ImageIcon,
 } from "lucide-react";
 
@@ -1034,17 +1037,30 @@ export const SantriDetailModal: React.FC<SantriDetailModalProps> = ({
   // State error foto diisolasi per URL/ID
   const [imageError, setImageError] = useState(false);
 
+  const detailQuery = useQuery<MasterResponse>({
+    queryKey: ["master-detail", santri?.id],
+    queryFn: () => pb.collection("master").getOne<MasterResponse>(santri!.id),
+    enabled: isOpen && Boolean(santri?.id),
+    staleTime: 1000 * 60 * 2,
+  });
+
+  useEffect(() => {
+    setImageError(false);
+  }, [santri?.id, detailQuery.data?.foto]);
+
   // Jika tidak ada data yang dipilih, jangan render apa pun
   if (!santri) return null;
 
+  const detail = detailQuery.data ?? santri;
+
   const alamatLengkap =
-    [santri.desa, santri.kecamatan, santri.kabupaten, santri.provinsi]
+    [detail.desa, detail.kecamatan, detail.kabupaten, detail.provinsi]
       .map((v) => v?.toString().trim())
       .filter(Boolean)
       .join(", ") || "-";
 
-  const fotoUrl = santri.foto
-    ? pb.getFileUrl(santri, santri.foto)
+  const fotoUrl = detail.foto
+    ? pb.getFileUrl(detail, detail.foto)
     : null;
 
   return (
@@ -1056,29 +1072,45 @@ export const SantriDetailModal: React.FC<SantriDetailModalProps> = ({
       maxWidth="max-w-2xl"
     >
       <div className="space-y-3 font-sans select-none text-xs">
+        {detailQuery.isLoading && (
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-zinc-950/80 border border-zinc-800 text-zinc-400 text-[11px]">
+            <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-400 shrink-0" />
+            <span>Memuat detail lengkap santri...</span>
+          </div>
+        )}
+
+        {detailQuery.isError && (
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-300 text-[11px]">
+            <AlertCircle className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+            <span>
+              Sebagian detail lengkap gagal dimuat. Menampilkan data ringkas tabel.
+            </span>
+          </div>
+        )}
+
         {/* Profile Card Ringkas */}
         <div className="rounded-lg border border-zinc-800 bg-zinc-950/60 p-3.5">
           <div className="flex flex-col sm:flex-row items-center sm:items-start gap-3.5">
 
             {/*
-              KUNCI SOLUSI: key={santri.id}
+              KUNCI SOLUSI: key={detail.id}
               Memaksa React meremount elemen gambar seketika saat ID santri berganti,
               menghilangkan 100% flicker/glitch foto santri sebelumnya.
             */}
             <div
-              key={santri.id}
+              key={detail.id}
               className="relative w-24 h-32 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-400 shrink-0 overflow-hidden"
             >
               {fotoUrl && !imageError ? (
                 <img
                   src={fotoUrl}
-                  alt={santri.nama || "Foto Santri"}
+                  alt={detail.nama || "Foto Santri"}
                   className="w-full h-full object-cover object-top animate-in fade-in duration-150"
                   onError={() => setImageError(true)}
                 />
               ) : (
                 <span className="font-bold text-2xl text-zinc-500 uppercase select-none">
-                  {santri.nama ? santri.nama.charAt(0) : "?"}
+                  {detail.nama ? detail.nama.charAt(0) : "?"}
                 </span>
               )}
             </div>
@@ -1086,37 +1118,37 @@ export const SantriDetailModal: React.FC<SantriDetailModalProps> = ({
             <div className="flex-1 text-center sm:text-left space-y-1.5 min-w-0">
               <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5">
                 <span className="px-1.5 py-0.5 rounded text-[11px] font-mono font-bold bg-indigo-500/10 border border-indigo-500/20 text-indigo-300">
-                  ID: {santri.id_pps || "-"}
+                  ID: {detail.id_pps || "-"}
                 </span>
 
                 <StatusBadge
-                  variant={santri.status_aktif ? "success" : "danger"}
-                  icon={santri.status_aktif ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
+                  variant={detail.status_aktif ? "success" : "danger"}
+                  icon={detail.status_aktif ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
                   dot
                 >
-                  {santri.status_aktif ? "Aktif" : "Nonaktif"}
+                  {detail.status_aktif ? "Aktif" : "Nonaktif"}
                 </StatusBadge>
 
-                {santri.status_domisili && (
+                {detail.status_domisili && (
                   <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-zinc-800 border border-zinc-700 text-zinc-300">
-                    Domisili {santri.status_domisili}
+                    Domisili {detail.status_domisili}
                   </span>
                 )}
 
-                {santri.foto_subfolder && (
+                {detail.foto_subfolder && (
                   <span className="px-1.5 py-0.5 rounded text-[10px] font-mono text-zinc-400 bg-zinc-850 border border-zinc-700/60 flex items-center gap-1">
                     <ImageIcon className="w-3 h-3" />
-                    {santri.foto_subfolder}
+                    {detail.foto_subfolder}
                   </span>
                 )}
               </div>
 
               <h2 className="text-base font-bold text-white truncate select-text">
-                {santri.nama || "Tanpa Nama"}
+                {detail.nama || "Tanpa Nama"}
               </h2>
 
               <p className="text-xs text-zinc-400 truncate">
-                {santri.nama_akte ? `Nama Akte: ${santri.nama_akte}` : "Sesuai nama induk"}
+                {detail.nama_akte ? `Nama Akte: ${detail.nama_akte}` : "Sesuai nama induk"}
               </p>
             </div>
           </div>
@@ -1134,29 +1166,29 @@ export const SantriDetailModal: React.FC<SantriDetailModalProps> = ({
             <div className="grid grid-cols-2 gap-1.5 text-xs">
               <div>
                 <span className="text-[10px] text-zinc-500 block">Tingkatan</span>
-                <span className="font-medium text-zinc-200">{santri.tingkatan || "-"}</span>
+                <span className="font-medium text-zinc-200">{detail.tingkatan || "-"}</span>
               </div>
               <div>
                 <span className="text-[10px] text-zinc-500 block">Kelas / Ruang</span>
                 <span className="font-medium text-zinc-200">
-                  {santri.kelas || "-"} {santri.ruang_kelas ? `(${santri.ruang_kelas})` : ""}
+                  {detail.kelas || "-"} {detail.ruang_kelas ? `(${detail.ruang_kelas})` : ""}
                 </span>
               </div>
               <div>
                 <span className="text-[10px] text-zinc-500 block">No. Absen</span>
-                <span className="font-mono font-medium text-zinc-200">{santri.noabsen || "-"}</span>
+                <span className="font-mono font-medium text-zinc-200">{detail.noabsen || "-"}</span>
               </div>
               <div>
                 <span className="text-[10px] text-zinc-500 block">Kompleks Domisili</span>
-                <span className="font-medium text-zinc-200">{santri.domisili || "-"}</span>
+                <span className="font-medium text-zinc-200">{detail.domisili || "-"}</span>
               </div>
               <div>
                 <span className="text-[10px] text-zinc-500 block">No. Pendaftaran</span>
-                <span className="font-mono text-zinc-400">{santri.nomor_daftar || "-"}</span>
+                <span className="font-mono text-zinc-400">{detail.nomor_daftar || "-"}</span>
               </div>
               <div>
                 <span className="text-[10px] text-zinc-500 block">Tgl. Pendaftaran</span>
-                <span className="font-mono text-zinc-400">{santri.tanggal_daftar || "-"}</span>
+                <span className="font-mono text-zinc-400">{detail.tanggal_daftar || "-"}</span>
               </div>
             </div>
           </div>
@@ -1171,15 +1203,15 @@ export const SantriDetailModal: React.FC<SantriDetailModalProps> = ({
             <div className="space-y-1 text-xs">
               <div className="flex items-center justify-between">
                 <span className="text-zinc-500 text-[11px]">NIK Santri</span>
-                <span className="font-mono text-zinc-200">{santri.nik || "-"}</span>
+                <span className="font-mono text-zinc-200">{detail.nik || "-"}</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-zinc-500 text-[11px]">No. Kartu Keluarga</span>
-                <span className="font-mono text-zinc-200">{santri.kk || "-"}</span>
+                <span className="font-mono text-zinc-200">{detail.kk || "-"}</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-zinc-500 text-[11px]">NISN</span>
-                <span className="font-mono text-zinc-200">{santri.nisn || "-"}</span>
+                <span className="font-mono text-zinc-200">{detail.nisn || "-"}</span>
               </div>
             </div>
           </div>
@@ -1206,45 +1238,45 @@ export const SantriDetailModal: React.FC<SantriDetailModalProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
               <div className="p-2 bg-zinc-900 rounded border border-zinc-800 space-y-0.5">
                 <span className="text-[10px] text-zinc-500 uppercase font-semibold block">Ayah Kandung</span>
-                <p className="font-medium text-white truncate select-text">{santri.nama_ayah || "-"}</p>
-                <p className="text-[10px] font-mono text-zinc-500">NIK: {santri.nik_ayah || "-"}</p>
+                <p className="font-medium text-white truncate select-text">{detail.nama_ayah || "-"}</p>
+                <p className="text-[10px] font-mono text-zinc-500">NIK: {detail.nik_ayah || "-"}</p>
               </div>
 
               <div className="p-2 bg-zinc-900 rounded border border-zinc-800 space-y-0.5">
                 <span className="text-[10px] text-zinc-500 uppercase font-semibold block">Ibu Kandung</span>
-                <p className="font-medium text-white truncate select-text">{santri.nama_ibu || "-"}</p>
-                <p className="text-[10px] font-mono text-zinc-500">NIK: {santri.nik_ibu || "-"}</p>
+                <p className="font-medium text-white truncate select-text">{detail.nama_ibu || "-"}</p>
+                <p className="text-[10px] font-mono text-zinc-500">NIK: {detail.nik_ibu || "-"}</p>
               </div>
 
               <div className="p-2 bg-zinc-900 rounded border border-zinc-800 space-y-0.5">
                 <span className="text-[10px] text-zinc-500 uppercase font-semibold block">Wali Santri</span>
-                <p className="font-medium text-zinc-200 truncate select-text">{santri.nama_wali || "-"}</p>
+                <p className="font-medium text-zinc-200 truncate select-text">{detail.nama_wali || "-"}</p>
                 <div className="flex items-center gap-1 text-[10px] font-mono text-zinc-400">
                   <Phone className="w-3 h-3 text-zinc-500" />
-                  <span className="select-text">{santri.kontak_wali || "-"}</span>
+                  <span className="select-text">{detail.kontak_wali || "-"}</span>
                 </div>
               </div>
             </div>
           </div>
 
           {/* Seksi E: Catatan Histori Sistem */}
-          {(santri.alasan_update_status || santri.keterangan_update_domisi) && (
+          {(detail.alasan_update_status || detail.keterangan_update_domisi) && (
             <div className="p-3 rounded-lg border border-zinc-800 bg-zinc-950/40 space-y-1 md:col-span-2">
               <div className="flex items-center gap-1.5 border-b border-zinc-800 pb-1 text-xs font-semibold text-zinc-400">
                 <ShieldAlert className="w-3.5 h-3.5 text-zinc-500" />
                 <span>Catatan Histori Pembaruan</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs pt-0.5">
-                {santri.alasan_update_status && (
+                {detail.alasan_update_status && (
                   <div className="p-2 bg-zinc-900 rounded border border-zinc-800">
                     <span className="text-[10px] text-zinc-500 block">Alasan Update Status</span>
-                    <p className="text-zinc-300 mt-0.5">{santri.alasan_update_status}</p>
+                    <p className="text-zinc-300 mt-0.5">{detail.alasan_update_status}</p>
                   </div>
                 )}
-                {santri.keterangan_update_domisi && (
+                {detail.keterangan_update_domisi && (
                   <div className="p-2 bg-zinc-900 rounded border border-zinc-800">
                     <span className="text-[10px] text-zinc-500 block">Ket. Update Domisili</span>
-                    <p className="text-amber-300 mt-0.5">{santri.keterangan_update_domisi}</p>
+                    <p className="text-amber-300 mt-0.5">{detail.keterangan_update_domisi}</p>
                   </div>
                 )}
               </div>
@@ -1727,14 +1759,15 @@ export default function SyncReportBanner({ report, onClose }: SyncReportBannerPr
 ### `src/features/master/hooks/useMaster.ts`
 ```typescript
 // src/features/master/hooks/useMaster.ts
-import {
-  useQuery,
-  useMutation,
-  useQueryClient,
-  keepPreviousData,
-} from "@tanstack/react-query";
+import { useMemo } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { pb } from "@/lib/pocketbase";
-import { MasterResponse, MasterRecord } from "@/types/pocketbase-types";
+import type { MasterResponse, MasterRecord } from "@/types/pocketbase-types";
+import {
+  compareIdPps,
+  compareNaturalId,
+  sortUniqueStringsId,
+} from "@/utils/naturalSort";
 
 export interface UseMasterParams {
   page: number;
@@ -1755,8 +1788,99 @@ export interface UseMasterFilterOptionsParams {
   domisiliFilter?: string;
 }
 
+const MASTER_TABLE_FIELDS = [
+  "id",
+  "id_pps",
+  "nama",
+  "desa",
+  "kecamatan",
+  "kabupaten",
+  "provinsi",
+  "tingkatan",
+  "kelas",
+  "status_domisili",
+  "domisili",
+  "nama_ayah",
+  "nama_ibu",
+  "nama_wali",
+  "kontak_wali",
+  "status_aktif",
+  "alasan_update_status",
+  "keterangan_update_domisi",
+].join(",");
+
+const MASTER_QUERY_KEY = ["master"] as const;
+
+type FilterField =
+  | "status"
+  | "tingkatan"
+  | "kelas"
+  | "status_domisili"
+  | "domisili";
+
+const matchesMasterFilters = (
+  r: MasterResponse,
+  filters: {
+    statusFilter: "all" | "aktif" | "nonaktif";
+    tingkatanFilter: string;
+    kelasFilter: string;
+    statusDomisiliFilter: string;
+    domisiliFilter: string;
+  },
+  skipField?: FilterField
+): boolean => {
+  if (skipField !== "status") {
+    if (filters.statusFilter === "aktif" && !r.status_aktif) return false;
+    if (filters.statusFilter === "nonaktif" && r.status_aktif) return false;
+  }
+  if (skipField !== "tingkatan" && filters.tingkatanFilter !== "all") {
+    if (
+      !r.tingkatan
+        ?.toLowerCase()
+        .includes(filters.tingkatanFilter.toLowerCase())
+    ) {
+      return false;
+    }
+  }
+  if (skipField !== "kelas" && filters.kelasFilter !== "all") {
+    if (!r.kelas?.toLowerCase().includes(filters.kelasFilter.toLowerCase())) {
+      return false;
+    }
+  }
+  if (
+    skipField !== "status_domisili" &&
+    filters.statusDomisiliFilter !== "all"
+  ) {
+    if (r.status_domisili?.trim() !== filters.statusDomisiliFilter) {
+      return false;
+    }
+  }
+  if (skipField !== "domisili" && filters.domisiliFilter !== "all") {
+    if (
+      !r.domisili?.toLowerCase().includes(filters.domisiliFilter.toLowerCase())
+    ) {
+      return false;
+    }
+  }
+  return true;
+};
+
+function useMasterAllRecords() {
+  return useQuery<MasterResponse[]>({
+    queryKey: MASTER_QUERY_KEY,
+    queryFn: async () => {
+      return pb.collection("master").getFullList<MasterResponse>({
+        fields: MASTER_TABLE_FIELDS,
+        batch: 500,
+      });
+    },
+    staleTime: 1000 * 60 * 2,
+  });
+}
+
 /**
- * 🚀 Hook Interdependen: Menghasilkan opsi filter yang saling menyaring secara dinamis (Cascading)
+ * Menghasilkan opsi filter yang saling menyaring secara dinamis (Cascading)
+ * dari cache tunggal Master.
  */
 export function useMasterFilterOptions(params?: UseMasterFilterOptionsParams) {
   const statusFilter = params?.statusFilter || "all";
@@ -1765,82 +1889,70 @@ export function useMasterFilterOptions(params?: UseMasterFilterOptionsParams) {
   const statusDomisiliFilter = params?.statusDomisiliFilter || "all";
   const domisiliFilter = params?.domisiliFilter || "all";
 
-  return useQuery({
-    queryKey: [
-      "master-filter-options",
+  const query = useMasterAllRecords();
+
+  const data = useMemo(() => {
+    const records = query.data ?? [];
+    const activeFilters = {
       statusFilter,
       tingkatanFilter,
       kelasFilter,
       statusDomisiliFilter,
       domisiliFilter,
-    ],
-    queryFn: async () => {
-      const records = await pb.collection("master").getFullList<MasterResponse>({
-        fields: "status_aktif,tingkatan,kelas,status_domisili,domisili",
-      });
+    };
 
-      // Helper pencocokan kondisi filter silang
-      const matchesFilter = (
-        r: MasterResponse,
-        skipField: "status" | "tingkatan" | "kelas" | "status_domisili" | "domisili"
-      ) => {
-        if (skipField !== "status") {
-          if (statusFilter === "aktif" && !r.status_aktif) return false;
-          if (statusFilter === "nonaktif" && r.status_aktif) return false;
-        }
-        if (skipField !== "tingkatan" && tingkatanFilter !== "all") {
-          if (!r.tingkatan?.toLowerCase().includes(tingkatanFilter.toLowerCase())) return false;
-        }
-        if (skipField !== "kelas" && kelasFilter !== "all") {
-          if (!r.kelas?.toLowerCase().includes(kelasFilter.toLowerCase())) return false;
-        }
-        if (skipField !== "status_domisili" && statusDomisiliFilter !== "all") {
-          if (r.status_domisili?.trim() !== statusDomisiliFilter) return false;
-        }
-        if (skipField !== "domisili" && domisiliFilter !== "all") {
-          if (!r.domisili?.toLowerCase().includes(domisiliFilter.toLowerCase())) return false;
-        }
-        return true;
-      };
+    const tingkatanValues: string[] = [];
+    const kelasValues: string[] = [];
+    const statusDomisiliValues: string[] = [];
+    const domisiliValues: string[] = [];
 
-      const tingkatanSet = new Set<string>();
-      const kelasSet = new Set<string>();
-      const statusDomisiliSet = new Set<string>();
-      const domisiliSet = new Set<string>();
+    for (const r of records) {
+      if (
+        matchesMasterFilters(r, activeFilters, "tingkatan") &&
+        r.tingkatan?.trim()
+      ) {
+        tingkatanValues.push(r.tingkatan.trim());
+      }
+      if (matchesMasterFilters(r, activeFilters, "kelas") && r.kelas?.trim()) {
+        kelasValues.push(r.kelas.trim());
+      }
+      if (
+        matchesMasterFilters(r, activeFilters, "status_domisili") &&
+        r.status_domisili?.trim()
+      ) {
+        statusDomisiliValues.push(r.status_domisili.trim());
+      }
+      if (
+        matchesMasterFilters(r, activeFilters, "domisili") &&
+        r.domisili?.trim()
+      ) {
+        const cleanDom = r.domisili.trim();
+        const upperDom = cleanDom.toUpperCase();
+        if (upperDom !== "PPS" && upperDom !== "LPPS") {
+          domisiliValues.push(cleanDom);
+        }
+      }
+    }
 
-      records.forEach((r) => {
-        // Ekstrak opsi Tingkatan berdasarkan filter aktif lainnya
-        if (matchesFilter(r, "tingkatan") && r.tingkatan?.trim()) {
-          tingkatanSet.add(r.tingkatan.trim());
-        }
-        // Ekstrak opsi Kelas berdasarkan filter aktif lainnya
-        if (matchesFilter(r, "kelas") && r.kelas?.trim()) {
-          kelasSet.add(r.kelas.trim());
-        }
-        // Ekstrak opsi Status Domisili berdasarkan filter aktif lainnya
-        if (matchesFilter(r, "status_domisili") && r.status_domisili?.trim()) {
-          statusDomisiliSet.add(r.status_domisili.trim());
-        }
-        // Ekstrak opsi Kompleks Domisili berdasarkan filter aktif lainnya
-        if (matchesFilter(r, "domisili") && r.domisili?.trim()) {
-          const cleanDom = r.domisili.trim();
-          if (cleanDom.toUpperCase() !== "PPS" && cleanDom.toUpperCase() !== "LPPS") {
-            domisiliSet.add(cleanDom);
-          }
-        }
-      });
+    return {
+      tingkatanOptions: sortUniqueStringsId(tingkatanValues),
+      kelasOptions: sortUniqueStringsId(kelasValues),
+      statusDomisiliOptions: sortUniqueStringsId(statusDomisiliValues),
+      domisiliOptions: sortUniqueStringsId(domisiliValues),
+    };
+  }, [
+    query.data,
+    statusFilter,
+    tingkatanFilter,
+    kelasFilter,
+    statusDomisiliFilter,
+    domisiliFilter,
+  ]);
 
-      return {
-        tingkatanOptions: Array.from(tingkatanSet).sort(),
-        kelasOptions: Array.from(kelasSet).sort((a, b) =>
-          a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" })
-        ),
-        statusDomisiliOptions: Array.from(statusDomisiliSet).sort(),
-        domisiliOptions: Array.from(domisiliSet).sort(),
-      };
-    },
-    staleTime: 1000 * 60 * 2,
-  });
+  return {
+    ...query,
+    data,
+  };
 }
 
 export function useMaster() {
@@ -1852,62 +1964,69 @@ export function useMaster() {
       perPage,
       search,
       statusFilter,
-      tingkatanFilter,
-      kelasFilter,
-      statusDomisiliFilter,
-      domisiliFilter,
+      tingkatanFilter = "all",
+      kelasFilter = "all",
+      statusDomisiliFilter = "all",
+      domisiliFilter = "all",
     } = params;
 
-    return useQuery({
-      queryKey: [
-        "master",
-        page,
-        perPage,
-        search,
+    const query = useMasterAllRecords();
+
+    const data = useMemo(() => {
+      const records = query.data ?? [];
+      const q = search.trim().toLowerCase();
+      const activeFilters = {
         statusFilter,
         tingkatanFilter,
         kelasFilter,
         statusDomisiliFilter,
         domisiliFilter,
-      ],
-      queryFn: async () => {
-        const filters: string[] = [];
+      };
 
-        if (search) {
-          const escapedSearch = search.replace(/"/g, '\\"');
-          filters.push(`(nama ~ "${escapedSearch}" || id_pps ~ "${escapedSearch}")`);
-        }
+      const filtered = records.filter((r) => {
+        if (!matchesMasterFilters(r, activeFilters)) return false;
+        if (!q) return true;
+        const nama = (r.nama || "").toLowerCase();
+        const idPps = (r.id_pps || "").toLowerCase();
+        return nama.includes(q) || idPps.includes(q);
+      });
 
-        if (statusFilter === "aktif") {
-          filters.push("status_aktif = true");
-        } else if (statusFilter === "nonaktif") {
-          filters.push("status_aktif = false");
-        }
+      const sorted = [...filtered].sort((a, b) => {
+        const idCmp = compareIdPps(a.id_pps, b.id_pps, "asc");
+        if (idCmp !== 0) return idCmp;
+        const nameCmp = compareNaturalId(a.nama, b.nama, "asc");
+        if (nameCmp !== 0) return nameCmp;
+        return a.id.localeCompare(b.id);
+      });
 
-        if (tingkatanFilter && tingkatanFilter !== "all") {
-          filters.push(`tingkatan ~ "${tingkatanFilter}"`);
-        }
+      const totalItems = sorted.length;
+      const totalPages = Math.ceil(totalItems / perPage);
+      const safePage = totalPages > 0 ? Math.min(Math.max(1, page), totalPages) : 1;
+      const start = (safePage - 1) * perPage;
 
-        if (kelasFilter && kelasFilter !== "all") {
-          filters.push(`kelas ~ "${kelasFilter}"`);
-        }
+      return {
+        items: sorted.slice(start, start + perPage),
+        page: safePage,
+        perPage,
+        totalItems,
+        totalPages,
+      };
+    }, [
+      query.data,
+      page,
+      perPage,
+      search,
+      statusFilter,
+      tingkatanFilter,
+      kelasFilter,
+      statusDomisiliFilter,
+      domisiliFilter,
+    ]);
 
-        if (statusDomisiliFilter && statusDomisiliFilter !== "all") {
-          filters.push(`status_domisili = "${statusDomisiliFilter}"`);
-        }
-
-        if (domisiliFilter && domisiliFilter !== "all") {
-          filters.push(`domisili ~ "${domisiliFilter}"`);
-        }
-
-        const filter = filters.length > 0 ? filters.join(" && ") : "";
-
-        return pb.collection("master").getList<MasterResponse>(page, perPage, {
-          filter,
-        });
-      },
-      placeholderData: keepPreviousData,
-    });
+    return {
+      ...query,
+      data,
+    };
   };
 
   const useCreateMaster = () => {
@@ -1915,8 +2034,7 @@ export function useMaster() {
       mutationFn: (data: Omit<MasterRecord, "id" | "created" | "updated">) =>
         pb.collection("master").create(data),
       onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: ["master"] });
-        queryClient.invalidateQueries({ queryKey: ["master-filter-options"] });
+        queryClient.invalidateQueries({ queryKey: MASTER_QUERY_KEY });
       },
     });
   };
@@ -1926,11 +2044,11 @@ export function useMaster() {
       mutationFn: ({
         id,
         ...data
-      }: { id: string } & Partial<Omit<MasterRecord, "id" | "created" | "updated">>) =>
-        pb.collection("master").update(id, data),
+      }: { id: string } & Partial<
+        Omit<MasterRecord, "id" | "created" | "updated">
+      >) => pb.collection("master").update(id, data),
       onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: ["master"] });
-        queryClient.invalidateQueries({ queryKey: ["master-filter-options"] });
+        queryClient.invalidateQueries({ queryKey: MASTER_QUERY_KEY });
       },
     });
   };

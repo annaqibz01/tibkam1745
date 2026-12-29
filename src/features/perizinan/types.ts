@@ -23,27 +23,27 @@ export interface KeperluanOptionItem {
 
 export const KEPERLUAN_ITEMS: KeperluanOptionItem[] = [
   {
+    value: "klinik",
+    label: "Klinik",
+    badgeColor: "bg-rose-500/10 text-rose-400 border-rose-500/20",
+    hotkey: "1",
+  },
+  {
     value: "ngempit",
     label: "Ngempit",
     badgeColor: "bg-indigo-500/10 text-indigo-300 border-indigo-500/20",
-    hotkey: "1",
+    hotkey: "2",
   },
   {
     value: "toko_bangunan",
     label: "Toko Bangunan",
     badgeColor: "bg-amber-500/10 text-amber-400 border-amber-500/20",
-    hotkey: "2",
+    hotkey: "3",
   },
   {
     value: "pijet",
     label: "Pijet",
     badgeColor: "bg-cyan-500/10 text-cyan-300 border-cyan-500/20",
-    hotkey: "3",
-  },
-  {
-    value: "klinik",
-    label: "Klinik",
-    badgeColor: "bg-rose-500/10 text-rose-400 border-rose-500/20",
     hotkey: "4",
   },
   {
@@ -59,3 +59,6 @@ export const KEPERLUAN_ITEMS: KeperluanOptionItem[] = [
     hotkey: "6",
   },
 ];
+
+export const DEFAULT_KEPERLUAN: PerizinanSantriKeperluanOptions =
+  KEPERLUAN_ITEMS[0].value;

@@ -10,7 +10,12 @@ interface AdminStatsGridProps {
 export const AdminStatsGrid: React.FC<AdminStatsGridProps> = ({ users }) => {
   const totalUsers = users.length;
   const activeUsers = users.filter((u) => u.status).length;
-  const adminUsers = users.filter((u) => u.role === 'admin' || u.role === 'admin_rambut').length;
+  const adminUsers = users.filter(
+    (u) =>
+      u.role === 'admin' ||
+      u.role === 'admin_rambut' ||
+      u.role === 'admin_humas'
+  ).length;
   const nonActiveUsers = totalUsers - activeUsers;
 
   const activePercentage = ((activeUsers / (totalUsers || 1)) * 100).toFixed(0);

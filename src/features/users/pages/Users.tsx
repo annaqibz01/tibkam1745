@@ -17,12 +17,12 @@ import DeleteUserModal from "../components/DeleteUserModal";
 import { Loader2, AlertCircle } from "lucide-react";
 
 const UsersPage = () => {
-  const { getUsers, createUser, adminUpdateUser, deleteUser, getAvatarUrl, isAdminRambut } = useUsers();
+  const { getUsers, createUser, adminUpdateUser, deleteUser, getAvatarUrl, lockedRole } = useUsers();
   const { data: users, isLoading, isError, error, refetch } = getUsers;
   const { showSuccess, showError } = useToast();
 
   const [searchTerm, setSearchTerm] = useState("");
-  const [roleFilter, setRoleFilter] = useState<string>(isAdminRambut ? "rambut" : "Semua Role");
+  const [roleFilter, setRoleFilter] = useState<string>(lockedRole ?? "Semua Role");
   const [statusFilter, setStatusFilter] = useState<string>("Semua Status");
 
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -39,21 +39,26 @@ const UsersPage = () => {
         u.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         u.username?.toLowerCase().includes(searchTerm.toLowerCase());
       const matchRole =
-        isAdminRambut ? u.role === "rambut" : roleFilter === "Semua Role" || u.role === roleFilter;
+        lockedRole ? u.role === lockedRole : roleFilter === "Semua Role" || u.role === roleFilter;
       const matchStatus =
         statusFilter === "Semua Status" ||
         (statusFilter === "Aktif" && u.status) ||
         (statusFilter === "Nonaktif" && !u.status);
       return matchSearch && matchRole && matchStatus;
     });
-  }, [users, searchTerm, roleFilter, statusFilter, isAdminRambut]);
+  }, [users, searchTerm, roleFilter, statusFilter, lockedRole]);
 
   const stats = useMemo(() => {
     if (!users) return { total: 0, active: 0, admin: 0 };
     return {
       total: users.length,
       active: users.filter((u) => u.status).length,
-      admin: users.filter((u) => u.role === "admin" || u.role === "admin_rambut").length,
+      admin: users.filter(
+        (u) =>
+          u.role === "admin" ||
+          u.role === "admin_rambut" ||
+          u.role === "admin_humas"
+      ).length,
     };
   }, [users]);
 
@@ -89,13 +94,13 @@ const UsersPage = () => {
       <UsersToolbar
         searchTerm={searchTerm}
         onSearchChange={setSearchTerm}
-        roleFilter={isAdminRambut ? "rambut" : roleFilter}
+        roleFilter={lockedRole ?? roleFilter}
         onRoleFilterChange={setRoleFilter}
         statusFilter={statusFilter}
         onStatusFilterChange={setStatusFilter}
         onRefresh={refetch}
         isLoading={isLoading}
-        isAdminRambut={isAdminRambut}
+        lockedRole={lockedRole}
       />
       <UsersTable
         users={filteredUsers}
@@ -111,7 +116,7 @@ const UsersPage = () => {
         onSuccess={(msg) => { closeModals(); showSuccess(msg, "Pengguna Dibuat"); refetch(); }}
         onError={(msg) => showError(msg, "Gagal Membuat Pengguna")}
         createUser={createUser}
-        isAdminRambut={isAdminRambut}
+        lockedRole={lockedRole}
       />
       {selectedUser && (
         <EditUserModal

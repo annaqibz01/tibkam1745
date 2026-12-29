@@ -1,5 +1,6 @@
 // src/features/dashboard/components/SantriStatsSummary.tsx
 import { useMemo } from "react";
+import { compareNaturalId } from "@/utils/naturalSort";
 import {
   UserCheck,
   Building2,
@@ -56,7 +57,7 @@ export default function SantriStatsSummary({
     if (!data?.domisiliCounts) return [];
     return Object.entries(data.domisiliCounts)
       .map(([nama, jumlah]) => ({ nama, jumlah }))
-      .sort((a, b) => a.nama.localeCompare(b.nama));
+      .sort((a, b) => compareNaturalId(a.nama, b.nama, "asc"));
   }, [data?.domisiliCounts]);
 
   // Loading Skeleton Kompak

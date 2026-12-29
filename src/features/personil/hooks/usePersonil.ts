@@ -1,6 +1,7 @@
 // src/features/personil/hooks/usePersonil.ts
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { pb } from "@/lib/pocketbase";
+import { sortUniqueStringsId } from "@/utils/naturalSort";
 import type { PersonilTibkamResponse, MasterResponse } from "@/types/pocketbase-types";
 
 export type PersonilWithExpand = PersonilTibkamResponse<{
@@ -97,10 +98,8 @@ export function usePersonilFilterOptions(params?: UsePersonilFilterOptionsParams
       });
 
       return {
-        jabatanOptions: Array.from(jabatanSet).sort((a, b) =>
-          a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" })
-        ),
-        domisiliOptions: Array.from(domisiliSet).sort(),
+        jabatanOptions: sortUniqueStringsId(jabatanSet),
+        domisiliOptions: sortUniqueStringsId(domisiliSet),
       };
     },
     staleTime: 1000 * 60 * 2,

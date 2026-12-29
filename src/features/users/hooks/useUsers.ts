@@ -195,14 +195,21 @@ export function useGetUsers(options?: { enabled?: boolean; filter?: string }) {
   });
 }
 
+export type LockedManagedRole = "rambut" | "humas" | null;
+
 export function useUsers() {
   const { user } = useAuth();
   const currentUser = user as UsersResponse | null;
-  const isAdminRambut = currentUser?.role === "admin_rambut";
+  const lockedRole: LockedManagedRole =
+    currentUser?.role === "admin_rambut"
+      ? "rambut"
+      : currentUser?.role === "admin_humas"
+      ? "humas"
+      : null;
 
-  // 🛡️ Jika login sebagai admin_rambut, paksa query PocketBase hanya mengambil role = "rambut"
+  // Batasi query PocketBase sesuai role pengelola yang didelegasikan
   const getUsers = useGetUsers({
-    filter: isAdminRambut ? 'role = "rambut"' : "",
+    filter: lockedRole ? `role = "${lockedRole}"` : "",
   });
 
   const updateUser = useUpdateUser();
@@ -218,6 +225,6 @@ export function useUsers() {
     adminUpdateUser,
     deleteUser,
     currentUser,
-    isAdminRambut,
+    lockedRole,
   };
 }

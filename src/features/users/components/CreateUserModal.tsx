@@ -34,13 +34,15 @@ const createUserSchema = z
 
 type CreateUserFormValues = z.infer<typeof createUserSchema>;
 
+import type { LockedManagedRole } from "../hooks/useUsers";
+
 interface CreateUserModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: (msg: string) => void;
   onError: (msg: string) => void;
   createUser: ReturnType<typeof useUsers>["createUser"];
-  isAdminRambut?: boolean;
+  lockedRole?: LockedManagedRole;
 }
 
 export default function CreateUserModal({
@@ -49,7 +51,7 @@ export default function CreateUserModal({
   onSuccess,
   onError,
   createUser,
-  isAdminRambut = false,
+  lockedRole = null,
 }: CreateUserModalProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [showPasswordConfirm, setShowPasswordConfirm] = useState(false);
@@ -72,7 +74,7 @@ export default function CreateUserModal({
     defaultValues: {
       name: "",
       username: "",
-      role: isAdminRambut ? "rambut" : "umum",
+      role: lockedRole ?? "umum",
       password: "",
       passwordConfirm: "",
     },
@@ -93,17 +95,17 @@ export default function CreateUserModal({
       reset({
         name: "",
         username: "",
-        role: isAdminRambut ? "rambut" : "umum",
+        role: lockedRole ?? "umum",
         password: "",
         passwordConfirm: "",
       });
       setShowPassword(false);
       setShowPasswordConfirm(false);
       setServerError(null);
-    } else if (isAdminRambut) {
-      setValue("role", "rambut");
+    } else if (lockedRole) {
+      setValue("role", lockedRole);
     }
-  }, [isOpen, reset, isAdminRambut, setValue]);
+  }, [isOpen, reset, lockedRole, setValue]);
 
   const onSubmit = (data: CreateUserFormValues) => {
     setServerError(null);
@@ -111,7 +113,7 @@ export default function CreateUserModal({
       setServerError("Fungsi 'createUser' belum siap.");
       return;
     }
-    const finalRole = isAdminRambut ? "rambut" : (data.role as UsersRoleOptions);
+    const finalRole = lockedRole ?? (data.role as UsersRoleOptions);
     createUser.mutate(
       {
         name: data.name,
@@ -142,17 +144,17 @@ export default function CreateUserModal({
       maxWidth="max-w-xl"
     >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-3.5">
-        {/* Banner Informasi Khusus Admin Rambut */}
-        {isAdminRambut && (
+        {/* Banner Informasi Khusus Admin Terbatas */}
+        {lockedRole && (
           <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs flex items-start gap-2">
             <ShieldAlert className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
             <div>
               <span className="font-bold">Akses Terbatas:</span> Sebagai{" "}
               <code className="text-amber-200 bg-amber-500/20 px-1 py-0.5 rounded font-mono">
-                admin_rambut
+                {lockedRole === "humas" ? "admin_humas" : "admin_rambut"}
               </code>
               , Anda hanya diperbolehkan menambahkan akun petugas ber-role{" "}
-              <span className="font-bold underline">rambut</span>.
+              <span className="font-bold underline">{lockedRole}</span>.
             </div>
           </div>
         )}
@@ -194,9 +196,13 @@ export default function CreateUserModal({
         {/* Custom Role Dropdown */}
         <div>
           <label className="block text-xs font-medium text-zinc-300 mb-1">Role</label>
-          {isAdminRambut ? (
+          {lockedRole ? (
             <div className="w-full h-9 flex items-center justify-between px-3 bg-zinc-900 border border-zinc-800 rounded-lg text-amber-300 text-xs font-semibold select-none cursor-not-allowed">
-              <span className="capitalize">rambut (Petugas Layanan)</span>
+              <span className="capitalize">
+                {lockedRole === "humas"
+                  ? "humas (Petugas Humas)"
+                  : "rambut (Petugas Layanan)"}
+              </span>
               <span className="inline-flex items-center gap-1 text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/30">
                 <Lock className="w-3 h-3 text-amber-400" /> Terkunci
               </span>

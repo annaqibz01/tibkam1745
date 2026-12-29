@@ -8,6 +8,7 @@ import {
   useRambutStats,
 } from "@/features/rambut";
 import { parseNumericIdPps } from "@/utils/userHelpers";
+import { sortUniqueStringsId } from "@/utils/naturalSort";
 import type { PeriodeRambutResponse } from "@/types/pocketbase-types";
 
 export type ReportType = "all" | "belum_setor" | "sudah_setor" | "riwayat";
@@ -52,7 +53,7 @@ export function useLaporanRambut() {
         if (firstChar >= "A" && firstChar <= "Z") set.add(firstChar);
       }
     });
-    return Array.from(set).sort();
+    return sortUniqueStringsId(set);
   }, [fullQueueData]);
 
   // Filter Queue Data + Sorting Global ID PPS
