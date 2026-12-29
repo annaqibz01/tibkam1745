@@ -10,8 +10,8 @@ tibkam1745/
   sidecars/
     printer-service/       # Stdlib-only Go 1.26 Win32 GDI/winspool print sidecar
     photo-processor/       # Stdlib-only Go 1.26 image worker pool sidecar
-  pb_migrations/           # Tracked append-only PocketBase JS migrations (47 files)
-  pb_hooks/                # Tracked PocketBase JS hooks (custom_backup.pb.js)
+  pb_migrations/           # Tracked append-only PocketBase JS migrations (48 files)
+  pb_hooks/                # Tracked PocketBase JS hooks (custom_backup.pb.js, first_boot_setup.pb.js)
   pb_data/                 # Gitignored local runtime SQLite database
   pb_public/               # Gitignored non-Tauri Vite build output
   run.bat                  # Local Windows launcher for PocketBase dev server
@@ -19,7 +19,7 @@ tibkam1745/
   UI_RULES.md              # UI design system & Indonesian copy guidelines
 ```
 
-- `src-tauri/bin/` holds `pocketbase.exe` and Go sidecars bundled via `bundle.resources` (not `externalBin`; no target-triple suffixes); `data.db` is initialized by PocketBase migrations with first-boot conditional admin seeding in `src-tauri/src/services/seed_admin.rs` `[ENFORCED]`.
+- `src-tauri/bin/` holds `pocketbase.exe` and Go sidecars bundled via `bundle.resources` (not `externalBin`; no target-triple suffixes); `data.db` is initialized by PocketBase migrations with `--hooksDir` active and first-boot admin creation via `pb_hooks/first_boot_setup.pb.js` + `/setup` UI wizard (zero hardcoded passwords) `[ENFORCED]`.
 
 ## Layer Boundaries (Acyclic)
 

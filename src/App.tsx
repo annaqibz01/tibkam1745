@@ -1,9 +1,13 @@
 // src/App.tsx
 import { HashRouter, Routes, Route, Navigate } from "react-router-dom";
 import { ToastProvider } from "./context/ToastContext";
-import { ProtectedRoute } from "@/features/auth";
+import {
+  ProtectedRoute,
+  BackendBootstrapGate,
+  FirstBootSetupPage,
+  LoginPage as Login,
+} from "@/features/auth";
 import DashboardLayout from "@/layouts/DashboardLayout/DashboardLayout";
-import { LoginPage as Login } from "@/features/auth";
 import { DashboardPage as Dashboard } from "@/features/dashboard";
 import { ProfilePage as Profile } from "@/features/profile";
 import { UsersPage as Users } from "@/features/users";
@@ -26,17 +30,27 @@ export default function App() {
         <CustomTitleBar />
 
         <div className="flex-1 min-h-0 w-full overflow-hidden relative">
-          <HashRouter>
-            <Routes>
-              <Route path="/login" element={<Login />} />
+          <BackendBootstrapGate>
+            {({ needsSetup }) => (
+              <HashRouter>
+                <Routes>
+                  {needsSetup ? (
+                    <>
+                      <Route path="/setup" element={<FirstBootSetupPage />} />
+                      <Route path="*" element={<Navigate to="/setup" replace />} />
+                    </>
+                  ) : (
+                    <>
+                      <Route path="/setup" element={<Navigate to="/login" replace />} />
+                      <Route path="/login" element={<Login />} />
 
-              <Route
-                element={
-                  <ProtectedRoute>
-                    <DashboardLayout />
-                  </ProtectedRoute>
-                }
-              >
+                      <Route
+                        element={
+                          <ProtectedRoute>
+                            <DashboardLayout />
+                          </ProtectedRoute>
+                        }
+                      >
                 <Route path="/dashboard" element={<Dashboard />} />
                 <Route path="/profile" element={<Profile />} />
                 <Route path="/master" element={<Master />} />
@@ -123,12 +137,16 @@ export default function App() {
                     </ProtectedRoute>
                   }
                 />
-              </Route>
+                      </Route>
 
-              <Route path="/" element={<Navigate to="/dashboard" replace />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-          </HashRouter>
+                      <Route path="/" element={<Navigate to="/dashboard" replace />} />
+                      <Route path="*" element={<Navigate to="/" replace />} />
+                    </>
+                  )}
+                </Routes>
+              </HashRouter>
+            )}
+          </BackendBootstrapGate>
         </div>
       </div>
     </ToastProvider>
