@@ -12,14 +12,14 @@
 
 - Run `make sidecars` on Windows to rebuild both Go sidecars into `src-tauri/bin/`.
 - `printer-service` depends on Win32 system DLLs and is Windows-only `[ENFORCED]`.
-- NSIS installer uses `installMode: currentUser` and `webviewInstallMode: { type: "offlineInstaller", silent: true }` (Windows-only primary release target) `[ENFORCED]`.
+- NSIS installer uses `installMode: currentUser` and `webviewInstallMode: { type: "embedBootstrapper", silent: false }` (Windows-only primary release target) `[ENFORCED]`.
 - `src-tauri/.cargo/config.toml` enables static MSVC CRT (`+crt-static`) for `x86_64-pc-windows-msvc` release builds `[ENFORCED]`.
 - Release logging writes to `%LOCALAPPDATA%\com.tibkam1745\logs\` (`tibkam1745.log` via `tauri-plugin-log` and `pocketbase.log` via piped stdout/stderr reader threads) `[ENFORCED]`.
 - Add explicit version flags or build metadata to Go sidecars for runtime diagnostics `[TARGET]`.
 
 ## Version Parity & Tagging
 
-- Keep versions synchronized across all three manifests (currently `1.8.2`, tag `v1.8.2`) `[ENFORCED]`:
+- Keep versions synchronized across all three manifests (currently `1.8.3`, tag `v1.8.3`) `[ENFORCED]`:
   - `package.json`
   - `src-tauri/Cargo.toml`
   - `src-tauri/tauri.conf.json`
