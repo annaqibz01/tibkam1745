@@ -2,7 +2,6 @@
 
 ## Included Files:
 - `src/features/users/components/CreateUserModal.tsx`
-- `src/features/users/components/DeleteUserModal.tsx`
 - `src/features/users/components/EditUserModal.tsx`
 - `src/features/users/components/ResetPasswordModal.tsx`
 - `src/features/users/components/UsersHeader.tsx`
@@ -366,100 +365,6 @@ export default function CreateUserModal({
           </button>
         </div>
       </form>
-    </BaseModal>
-  );
-}
-```
-
-### `src/features/users/components/DeleteUserModal.tsx`
-```tsx
-// src/features/users/components/DeleteUserModal.tsx
-import type { UsersResponse } from "@/types/pocketbase-types";
-import type { useUsers } from "../hooks/useUsers";
-import { BaseModal } from "@/components/shared/BaseModal";
-import { Trash2, Loader2, AlertTriangle } from "lucide-react";
-
-interface DeleteUserModalProps {
-  isOpen: boolean;
-  user: UsersResponse | null;
-  onClose: () => void;
-  onSuccess: (msg: string) => void;
-  onError: (msg: string) => void;
-  deleteUser: ReturnType<typeof useUsers>["deleteUser"];
-}
-
-export default function DeleteUserModal({
-  isOpen,
-  user,
-  onClose,
-  onSuccess,
-  onError,
-  deleteUser,
-}: DeleteUserModalProps) {
-  const isPending = deleteUser.isPending;
-
-  const handleDelete = () => {
-    if (!user) return;
-    deleteUser.mutate(user.id, {
-      onSuccess: () => {
-        onSuccess(`${user.name || user.username} berhasil dihapus.`);
-        onClose();
-      },
-      onError: (err) => {
-        onError(err?.message || "Gagal menghapus pengguna.");
-      },
-    });
-  };
-
-  const userName = user?.name || user?.username || "Pengguna";
-
-  return (
-    <BaseModal
-      isOpen={isOpen}
-      onClose={onClose}
-      title="Hapus Pengguna"
-      icon={<Trash2 className="w-4 h-4 text-rose-400" />}
-      maxWidth="max-w-md"
-    >
-      <div className="text-center space-y-4 py-1">
-        <div className="w-12 h-12 mx-auto rounded-lg bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400">
-          <AlertTriangle className="w-6 h-6" />
-        </div>
-
-        <div className="space-y-1.5">
-          <p className="text-xs text-zinc-300">
-            Apakah Anda yakin ingin menghapus{" "}
-            <span className="text-white font-semibold underline decoration-rose-500/50 underline-offset-4">
-              {userName}
-            </span>{" "}
-            secara permanen?
-          </p>
-          <p className="text-xs text-rose-400/80 font-medium">Tindakan ini tidak dapat dibatalkan.</p>
-        </div>
-
-        <div className="flex justify-center gap-2 pt-3 border-t border-zinc-800">
-          <button
-            type="button"
-            onClick={onClose}
-            className="h-9 px-3.5 rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-white text-xs font-medium transition-colors"
-          >
-            Batal
-          </button>
-          <button
-            type="button"
-            onClick={handleDelete}
-            disabled={isPending}
-            className="inline-flex items-center gap-2 h-9 px-4 bg-rose-600 hover:bg-rose-500 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg text-xs font-semibold shadow-sm transition-colors"
-          >
-            {isPending ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : (
-              <Trash2 className="w-3.5 h-3.5" />
-            )}
-            <span>Hapus Permanen</span>
-          </button>
-        </div>
-      </div>
     </BaseModal>
   );
 }
@@ -1039,14 +944,13 @@ export const UsersStats: React.FC<UsersStatsProps> = ({ stats }) => {
 import React from "react";
 import type { UsersResponse, UsersRoleOptions } from "@/types/pocketbase-types";
 import { StatusBadge, type BadgeVariant, EmptyState } from "@/components/shared";
-import { Pencil, KeyRound, Trash2, UserX } from "lucide-react";
+import { Pencil, KeyRound, UserX } from "lucide-react";
 
 interface UsersTableProps {
   users: UsersResponse[];
   getAvatarUrl: (user: UsersResponse) => string | null;
   onEdit: (user: UsersResponse) => void;
   onResetPassword: (user: UsersResponse) => void;
-  onDelete: (user: UsersResponse) => void;
 }
 
 const getRoleBadgeVariant = (role?: UsersRoleOptions | string): BadgeVariant => {
@@ -1073,7 +977,6 @@ export const UsersTable: React.FC<UsersTableProps> = ({
   getAvatarUrl,
   onEdit,
   onResetPassword,
-  onDelete,
 }) => {
   return (
     <div className="relative overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900 shadow-sm">
@@ -1170,14 +1073,6 @@ export const UsersTable: React.FC<UsersTableProps> = ({
                           title="Reset kata sandi"
                         >
                           <KeyRound className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onDelete(user)}
-                          className="p-1.5 rounded-md text-zinc-400 hover:text-red-400 hover:bg-red-500/10 transition-colors"
-                          title="Hapus pengguna"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </div>
                     </td>
@@ -1348,9 +1243,9 @@ export function useUpdateUser() {
 
         const updatedUser = await pb.collection("users").update<UsersResponse>(id, formData);
 
-        if (pb.authStore.model?.id === id) {
+        if (pb.authStore.record?.id === id) {
           if (password) {
-            const identity = pb.authStore.model.email || pb.authStore.model.username;
+            const identity = pb.authStore.record.email || pb.authStore.record.username;
             if (identity) {
               await pb.collection("users").authWithPassword(identity, password);
             }
@@ -1423,9 +1318,9 @@ export function useAdminUpdateUser() {
 
         const updatedUser = await pb.collection("users").update<UsersResponse>(id, formData);
 
-        if (pb.authStore.model?.id === id) {
+        if (pb.authStore.record?.id === id) {
           if (password) {
-            const identity = pb.authStore.model.email || pb.authStore.model.username;
+            const identity = pb.authStore.record.email || pb.authStore.record.username;
             if (identity) {
               await pb.collection("users").authWithPassword(identity, password);
             }
@@ -1435,23 +1330,6 @@ export function useAdminUpdateUser() {
         }
 
         return updatedUser;
-      } catch (error) {
-        throw new Error(parsePocketBaseError(error));
-      }
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["users"] });
-    },
-  });
-}
-
-export function useDeleteUser() {
-  const queryClient = useQueryClient();
-
-  return useMutation<void, Error, string>({
-    mutationFn: async (id) => {
-      try {
-        await pb.collection("users").delete(id);
       } catch (error) {
         throw new Error(parsePocketBaseError(error));
       }
@@ -1497,7 +1375,6 @@ export function useUsers() {
   const updateUser = useUpdateUser();
   const createUser = useCreateUser();
   const adminUpdateUser = useAdminUpdateUser();
-  const deleteUser = useDeleteUser();
 
   return {
     getAvatarUrl,
@@ -1505,7 +1382,6 @@ export function useUsers() {
     updateUser,
     createUser,
     adminUpdateUser,
-    deleteUser,
     currentUser,
     lockedRole,
   };
@@ -1535,12 +1411,11 @@ import { UsersTable } from "../components/UsersTable";
 import CreateUserModal from "../components/CreateUserModal";
 import EditUserModal from "../components/EditUserModal";
 import ResetPasswordModal from "../components/ResetPasswordModal";
-import DeleteUserModal from "../components/DeleteUserModal";
 
 import { Loader2, AlertCircle } from "lucide-react";
 
 const UsersPage = () => {
-  const { getUsers, createUser, adminUpdateUser, deleteUser, getAvatarUrl, lockedRole } = useUsers();
+  const { getUsers, createUser, adminUpdateUser, getAvatarUrl, lockedRole } = useUsers();
   const { data: users, isLoading, isError, error, refetch } = getUsers;
   const { showSuccess, showError } = useToast();
 
@@ -1551,7 +1426,6 @@ const UsersPage = () => {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showResetPasswordModal, setShowResetPasswordModal] = useState(false);
-  const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [selectedUser, setSelectedUser] = useState<UsersResponse | null>(null);
 
   const filteredUsers = useMemo(() => {
@@ -1589,7 +1463,6 @@ const UsersPage = () => {
     setShowCreateModal(false);
     setShowEditModal(false);
     setShowResetPasswordModal(false);
-    setShowDeleteModal(false);
   };
 
   if (isLoading) {
@@ -1630,7 +1503,6 @@ const UsersPage = () => {
         getAvatarUrl={getAvatarUrl}
         onEdit={(u) => { setSelectedUser(u); setShowEditModal(true); }}
         onResetPassword={(u) => { setSelectedUser(u); setShowResetPasswordModal(true); }}
-        onDelete={(u) => { setSelectedUser(u); setShowDeleteModal(true); }}
       />
 
       <CreateUserModal
@@ -1660,16 +1532,6 @@ const UsersPage = () => {
           onSuccess={(msg) => { closeModals(); showSuccess(msg, "Kata Sandi Direset"); refetch(); }}
           onError={(msg) => showError(msg, "Gagal Reset Sandi")}
           adminUpdateUser={adminUpdateUser}
-        />
-      )}
-      {selectedUser && (
-        <DeleteUserModal
-          isOpen={showDeleteModal}
-          user={selectedUser}
-          onClose={closeModals}
-          onSuccess={(msg) => { closeModals(); showSuccess(msg, "Pengguna Dihapus"); refetch(); }}
-          onError={(msg) => showError(msg, "Gagal Menghapus")}
-          deleteUser={deleteUser}
         />
       )}
     </div>

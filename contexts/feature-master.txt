@@ -2089,7 +2089,7 @@ const PER_PAGE = 15;
 export default function MasterPage() {
   const { user } = useAuth();
   const currentUser = user as UsersResponse | null;
-  const isAdmin = Boolean(currentUser?.role?.startsWith("admin"));
+  const isAdmin = currentUser?.role === "admin";
 
   // State Filters
   const [page, setPage] = useState(1);

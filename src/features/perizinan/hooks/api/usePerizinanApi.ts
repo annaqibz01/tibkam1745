@@ -2,6 +2,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { pb } from "@/lib/pocketbase";
 import { toLocalYMD } from "@/utils/dateHelpers";
+import { getLocalDayRangeFilter } from "@/utils/pbFilter";
 import { dapatkanDetailWis } from "@/utils/waktuIstiwa";
 import { parsePocketBaseError } from "@/utils/errorHandler";
 import type { PerizinanExpanded } from "../../types";
@@ -23,7 +24,7 @@ export function usePerizinanHariIniList() {
       return await pb
         .collection("perizinan_santri")
         .getFullList<PerizinanExpanded>({
-          filter: `tanggal_masehi ~ "${todayYmd}"`,
+          filter: getLocalDayRangeFilter("tanggal_masehi", todayYmd),
           expand: "santri,petugas_keluar,petugas_kembali",
           sort: "-created",
           batch: 500,
@@ -103,6 +104,7 @@ export function useCheckInIzin() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["perizinan-hari-ini"] });
+      queryClient.invalidateQueries({ queryKey: ["laporan-perizinan-list"] });
     },
   });
 }

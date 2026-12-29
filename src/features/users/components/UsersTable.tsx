@@ -2,14 +2,13 @@
 import React from "react";
 import type { UsersResponse, UsersRoleOptions } from "@/types/pocketbase-types";
 import { StatusBadge, type BadgeVariant, EmptyState } from "@/components/shared";
-import { Pencil, KeyRound, Trash2, UserX } from "lucide-react";
+import { Pencil, KeyRound, UserX } from "lucide-react";
 
 interface UsersTableProps {
   users: UsersResponse[];
   getAvatarUrl: (user: UsersResponse) => string | null;
   onEdit: (user: UsersResponse) => void;
   onResetPassword: (user: UsersResponse) => void;
-  onDelete: (user: UsersResponse) => void;
 }
 
 const getRoleBadgeVariant = (role?: UsersRoleOptions | string): BadgeVariant => {
@@ -36,7 +35,6 @@ export const UsersTable: React.FC<UsersTableProps> = ({
   getAvatarUrl,
   onEdit,
   onResetPassword,
-  onDelete,
 }) => {
   return (
     <div className="relative overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900 shadow-sm">
@@ -133,14 +131,6 @@ export const UsersTable: React.FC<UsersTableProps> = ({
                           title="Reset kata sandi"
                         >
                           <KeyRound className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onDelete(user)}
-                          className="p-1.5 rounded-md text-zinc-400 hover:text-red-400 hover:bg-red-500/10 transition-colors"
-                          title="Hapus pengguna"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </div>
                     </td>

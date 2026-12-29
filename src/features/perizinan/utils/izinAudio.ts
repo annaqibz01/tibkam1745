@@ -6,7 +6,9 @@ const getAudioContext = (): AudioContext | null => {
   if (typeof window === "undefined") return null;
 
   if (!sharedAudioCtx) {
-    const AudioCtxClass = window.AudioContext || (window as any).webkitAudioContext;
+    const AudioCtxClass =
+      window.AudioContext ||
+      (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (AudioCtxClass) {
       sharedAudioCtx = new AudioCtxClass();
     }
