@@ -62,7 +62,7 @@ fn main() {
 ```toml
 [package]
 name = "tibkam1745"
-version = "1.8.2"
+version = "1.8.3"
 description = "layanan terpadu tibkam1745"
 authors = ["annaqibz01"]
 license = ""
@@ -850,7 +850,7 @@ pub struct PocketbaseChild(pub Mutex<Option<Child>>);
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "tibkam1745",
-  "version": "1.8.2",
+  "version": "1.8.3",
   "identifier": "com.tibkam1745",
   "build": {
     "frontendDist": "../dist",
@@ -896,8 +896,8 @@ pub struct PocketbaseChild(pub Mutex<Option<Child>>);
     },
     "windows": {
       "webviewInstallMode": {
-        "type": "offlineInstaller",
-        "silent": true
+        "type": "embedBootstrapper",
+        "silent": false
       },
       "nsis": {
         "installMode": "currentUser",

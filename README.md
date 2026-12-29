@@ -81,7 +81,7 @@ Aplikasi desktop native berbasis **Tauri 2** + **React 19** dengan backend lokal
 2. Rust memeriksa ketersediaan port lokal `127.0.0.1:8090` (tanpa mematikan proses `pocketbase.exe` global yang tidak terkait).
 3. PocketBase dijalankan dengan `--migrationsDir` dan `--hooksDir` pada `%LOCALAPPDATA%\com.tibkam1745\pb_data\`; log runtime disimpan di `%LOCALAPPDATA%\com.tibkam1745\logs\`.
 4. Jika database masih kosong (`users` count = 0), frontend menampilkan wizard **Setup Administrator Pertama** (`/setup`) yang dikelola oleh hook `pb_hooks/first_boot_setup.pb.js` tanpa kata sandi bawaan.
-5. Installer Windows NSIS membundel WebView2 Runtime secara offline (`offlineInstaller`).
+5. Installer Windows NSIS menggunakan `embedBootstrapper` (`silent: false`) agar ukuran unduhan tetap kecil (~17–32 MB). Laptop Windows 10 tanpa internet yang belum memiliki WebView2 Runtime memerlukan koneksi internet saat instalasi, installer standalone Microsoft Edge WebView2 Runtime, atau rilis arsip `v1.8.2`.
 4. PocketBase dijalankan secara lokal pada `http://127.0.0.1:8090`.
 5. Frontend React melakukan koneksi ke PocketBase melalui URL dinamis:
    - `VITE_PB_URL` jika tersedia.
@@ -302,7 +302,7 @@ Backend menggunakan **PocketBase** dengan database SQLite bernama `data.db`.
 - PocketBase dijalankan dengan flag `serve --http=127.0.0.1:8090 --dir <pb_data> --migrationsDir <pb_migrations> --hooksDir <pb_hooks>`.
 - Saat koleksi `users` masih kosong, pengguna diarahkan ke `/setup` (**Setup Administrator Pertama**) untuk membuat akun `admin` melalui `pb_hooks/first_boot_setup.pb.js`. Setelah minimal satu user ada, endpoint setup ditutup permanen (`409 Conflict`).
 - Log aplikasi dan PocketBase disimpan di `%LOCALAPPDATA%\com.tibkam1745\logs\` (`tibkam1745.log` dan `pocketbase.log`).
-- Installer Windows NSIS menggunakan `webviewInstallMode: offlineInstaller` (tanpa memerlukan koneksi internet saat instalasi).
+- Installer Windows NSIS menggunakan `webviewInstallMode: { type: "embedBootstrapper", silent: false }` agar ukuran unduhan tetap ringkas (estimasi ~17–32 MB). Untuk laptop Windows 10 airgapped tanpa WebView2 Runtime, diperlukan koneksi internet saat setup, installer standalone Microsoft Edge WebView2 Runtime, atau rilis arsip `v1.8.2`.
 
 ### 9.2 Koleksi Utama
 
