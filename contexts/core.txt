@@ -121,7 +121,7 @@
 {
   "name": "tibkam1745",
   "private": true,
-  "version": "1.8.4",
+  "version": "1.8.5",
   "type": "module",
   "scripts": {
     "dev": "vite",
