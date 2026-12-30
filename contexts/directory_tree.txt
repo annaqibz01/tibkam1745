@@ -1,5 +1,5 @@
 Project: tibkam1745
-Root: D:\project\tibkam1745
+Root: /home/antigravity/annaqibz01/tibkam1745
 
 ├── .agents
 │   └── rules
@@ -338,7 +338,6 @@ Root: D:\project\tibkam1745
 │   ├── lib
 │   │   └── pocketbase.ts
 │   ├── main.tsx
-│   ├── providers
 │   ├── types
 │   │   ├── pocketbase-types.ts
 │   │   └── printer.ts
@@ -355,11 +354,6 @@ Root: D:\project\tibkam1745
 │   ├── .cargo
 │   │   └── config.toml
 │   ├── .gitignore
-│   ├── bin
-│   │   ├── koleksi_awal.db
-│   │   ├── photo_processor.exe
-│   │   ├── pocketbase.exe
-│   │   └── printer_service.exe
 │   ├── build.rs
 │   ├── capabilities
 │   │   └── default.json
